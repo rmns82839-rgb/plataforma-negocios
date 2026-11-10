@@ -61,12 +61,12 @@ async function buscar(slug, c, d) {
   const max = ctx.radio_max_km == null ? null : Number(ctx.radio_max_km)
   const radioKm = Math.min(60, Math.max(15, max == null ? 60 : max * 2.5))   // solo se busca cerca de la tienda
   try { cand = await d.buscar(conCiudad, foco, { radioKm }) } catch { return { estado: 'mapa_fallo', respaldo: true, mensaje: MENSAJES.mapa_fallo } }
-  // Un resultado a menos de 0,1 km de la tienda casi siempre es el centro del municipio o un punto genérico: no sirve
-  if (foco) cand = cand.filter(x => distanciaLineaKm(foco, { lat: x.lat, lng: x.lng }) >= 0.1)
+  // Un resultado a menos de 0,1 km de la tienda puede ser un punto genérico o un vecino de la tienda: ya no se descarta (se marca como dudoso y el cliente lo confirma en el mapa)
+  const pegado = (x) => Boolean(foco) && distanciaLineaKm(foco, { lat: x.lat, lng: x.lng }) < 0.1
   if (!cand.length) return { estado: 'no_encontrada', mensaje: MENSAJES.no_encontrada, centro: foco }
   return {
     estado: 'ok', centro: foco || { lat: cand[0].lat, lng: cand[0].lng },
-    candidatos: cand.map(x => ({ etiqueta: x.etiqueta, lat: x.lat, lng: x.lng, aproximada: !!x.aproximada, dudosa: !!x.aproximada || !(x.confianza >= 0.6) })),
+    candidatos: cand.map(x => ({ etiqueta: x.etiqueta, lat: x.lat, lng: x.lng, aproximada: !!x.aproximada, dudosa: !!x.aproximada || !(x.confianza >= 0.6) || pegado(x) })),
   }
 }
 

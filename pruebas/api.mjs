@@ -88,10 +88,10 @@ await t('barrio + ciudad ("Villa Elisa, Suba, Bogotá"): sirve como aproximació
   const r = (await manejar({ slug: 'demo', accion: 'buscar', texto: 'Villa Elisa, Suba, Bogotá' }, d)).cuerpo
   assert.equal(r.estado, 'ok'); assert.equal(r.candidatos[0].aproximada, true); assert.equal(r.candidatos[0].dudosa, true)
 })
-await t('un resultado a menos de 0,1 km de la tienda se descarta y se pide barrio o GPS', async () => {
+await t('un resultado a menos de 0,1 km de la tienda (vecino) NO se descarta: se ofrece marcado como dudoso', async () => {
   const d = simulado({ candidatos: [{ etiqueta: 'Bogotá, Colombia', lat: TIENDA.lat + 0.0003, lng: TIENDA.lng, confianza: 0.9 }] })
   const r = (await manejar({ slug: 'demo', accion: 'buscar', texto: 'calle 10 # 5-20' }, d)).cuerpo
-  assert.equal(r.estado, 'no_encontrada'); assert.match(r.mensaje, /barrio/); assert.match(r.mensaje, /ubicación actual/)
+  assert.equal(r.estado, 'ok'); assert.equal(r.candidatos.length, 1); assert.equal(r.candidatos[0].dudosa, true)
 })
 await t('la búsqueda se limita cerca de la tienda: 2,5 × radio, entre 15 y 60 km', async () => {
   const radios = async (max) => { const d = simulado({ ctx: { radio_max_km: max } }); let r; d.buscar = async (x, f, o) => { r = o.radioKm; return [] }; await manejar({ slug: 'demo', accion: 'buscar', texto: 'calle 84 50 20' }, d); return r }
