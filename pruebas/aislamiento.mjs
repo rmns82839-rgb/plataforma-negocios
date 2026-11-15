@@ -1916,6 +1916,23 @@ await q(`update catalogo_base set en_portada=false, eliminado_en=null where id=$
   } else console.log('   (aviso: no hay pedido pendiente de A para probar en_caja)')
 }
 
+// ---------- 63: marca de última modificación en productos (la Caja baja solo lo que cambió) ----------
+{
+  const sql63 = fs.readFileSync(path.join(sqlDir, '63-productos-actualizado-en.sql'), 'utf8')
+  await db.exec(sql63.split('-- ---------- VERIFICACIÓN')[0])
+  for (const f of (await q(sql63.split(/-- -+ VERIFICACIÓN[^\n]*\n/)[1])).rows) { pruebas++; if (f.ok) console.log('✓', f.chequeo); else { fallas++; console.log('✗', f.chequeo) } }
+  const pr = (await sis(() => q(`select id from productos where negocio_id=$1 limit 1`, [A]))).rows[0]?.id
+  if (pr) {
+    const antes = (await sis(() => q(`select actualizado_en from productos where negocio_id=$1 and id=$2`, [A, pr]))).rows[0].actualizado_en
+    await sis(() => q(`update productos set stock = stock + 1 where negocio_id=$1 and id=$2`, [A, pr]))
+    const despues = (await sis(() => q(`select actualizado_en from productos where negocio_id=$1 and id=$2`, [A, pr]))).rows[0].actualizado_en
+    pruebas++; if (new Date(despues) > new Date(antes)) console.log('✓ al cambiar un producto su actualizado_en avanza'); else { fallas++; console.log('✗ actualizado_en no avanzó') }
+    await como('duenoA', () => q(`update productos set activo = false where negocio_id=$1 and id=$2`, [A, pr]))
+    const filas = (await sis(() => q(`select 1 from productos where negocio_id=$1 and actualizado_en > $2`, [A, antes]))).rows.length
+    pruebas++; if (filas >= 1) console.log('✓ un producto desactivado también aparece como «cambiado»'); else { fallas++; console.log('✗ el desactivado no aparece como cambiado') }
+  } else console.log('   (aviso: no hay producto de A para probar actualizado_en)')
+}
+
 console.log('\n--- Verificación automática de la base ---')
 const ver = await como('sistema', () => q(`select * from verificar_aislamiento()`))
 for (const f of ver.rows) { pruebas++; if (f.ok) console.log('✓', f.chequeo); else { fallas++; console.log('✗', f.chequeo, '→', f.detalle) } }

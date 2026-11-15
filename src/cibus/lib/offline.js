@@ -41,7 +41,7 @@ export const guardarCache = (clave, valor) => pedir('cache', 'readwrite', s => s
 export const leerCache = (clave) => pedir('cache', 'readonly', s => s.get(clave))
 
 // ---------- Catálogo de productos completo (la caja sigue escaneando sin internet) ----------
-export const guardarCatalogo = (lista) => pedir('catalogo', 'readwrite', s => s.put({ lista, en: Date.now() }, 'productos'))
+export const guardarCatalogo = (lista, extra = {}) => pedir('catalogo', 'readwrite', s => s.put({ lista, en: Date.now(), ...extra }, 'productos'))
 export const leerCatalogo = () => pedir('catalogo', 'readonly', s => s.get('productos'))
 
 // ---------- Cola de cosas por subir ----------
