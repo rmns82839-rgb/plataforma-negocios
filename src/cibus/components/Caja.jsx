@@ -449,6 +449,10 @@ export default function Caja() {
     setVerReverso(false); setUltima(null)
     if (r?.ropa) return setAviso({ tipo: 'ok', texto: `Factura ${numeroFactura(r?.numero)} reversada: el dinero y el stock se devolvieron. Era una venta de ropa: vuelve a registrarla desde Ropa.` })
     const { lineas: ls, faltan } = await lineasDeReverso(r?.items)
+    // Si ya había una venta en la pantalla, esa queda en espera y la reversada se abre como otra venta aparte (no se mezclan)
+    const hayEnCurso = lineas.length > 0
+    const apartar = hayEnCurso && espera.length + 1 < MAX_VENTAS
+    if (apartar) atenderOtro()
     setCarrito(prev => {
       const mapa = new Map(prev.map(l => [l.producto.id, l]))
       for (const l of ls) {
@@ -460,7 +464,7 @@ export default function Caja() {
     if (r?.cliente_id) setClienteId(prev => prev || r.cliente_id)
     if (r?.nota) setNotaVenta(prev => prev || r.nota)
     if (Number(r?.descuento) > 0) setDescuentoTxt(prev => prev || String(Math.round(r.descuento)))
-    setAviso({ tipo: 'ok', texto: `Factura ${numeroFactura(r?.numero)} reversada: el dinero y el stock se devolvieron y los productos volvieron a la caja.${faltan ? ` ${faltan} producto(s) ya no existen y no se pudieron volver a poner.` : ''}` })
+    setAviso({ tipo: 'ok', texto: `Factura ${numeroFactura(r?.numero)} reversada: el dinero y el stock se devolvieron y los productos volvieron a la caja.${apartar ? ' La venta que tenías en pantalla quedó en espera (arriba, en «Ventas abiertas»).' : ''}${hayEnCurso && !apartar ? ' Ya hay el máximo de ventas abiertas: estos productos se sumaron a la venta de la pantalla.' : ''}${faltan ? ` ${faltan} producto(s) ya no existen y no se pudieron volver a poner.` : ''}` })
     cargarExtras?.()
   }
 
