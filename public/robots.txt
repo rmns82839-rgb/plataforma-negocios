@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /ingreso
+Disallow: /reparar
+
+Sitemap: https://matriz.com.co/sitemap.xml
