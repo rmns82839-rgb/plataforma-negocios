@@ -8,6 +8,7 @@ import { leerBorrador, guardarBorrador, TRES_DIAS } from '../lib/borrador'
 import { supabase } from '../lib/supabase'
 import { traerTodo } from '../lib/traerTodo'
 import { dinero, numero } from '../lib/formato'
+import { esKilo, pasoTienda, cantidadInicial, leerGramos, textoPeso, MIN_GRAMOS } from '../lib/pesaje'
 import { claseInput } from '../lib/estilos'
 import { coincide } from '../lib/buscar'
 import { rutaProducto, idDeLaDireccion } from '../lib/tiendaUrl'
@@ -65,15 +66,20 @@ const sugeridosDe = (productos, actual) => {
 }
 
 const porUnidad = (u) => (u && u !== 'und' ? ` / ${u}` : '')
-const paso_ = (u) => (u && u !== 'und' ? 0.5 : 1)
+const paso_ = pasoTienda      // kilo: de 100 g en 100 g · gramos/ml: de 100 en 100 · lo demás por peso: de media en media · unidades: de 1 en 1
 const bruto = (l) => (l.valor ? l.valor : Math.round(Number(l.producto.precio_venta) * l.cantidad))
 const sueltoPorPeso = (p) => Boolean(p.unidad && p.unidad !== 'und')
 const PASO_VALOR = 500
 const cantidadDeValor = (p, valor) => Math.max(0.001, Math.round((valor / Number(p.precio_venta)) * 1000) / 1000)
-const textoCantidad = (l) => (l.valor ? dinero(l.valor) : `${numero(l.cantidad)}${l.producto.unidad && l.producto.unidad !== 'und' ? ` ${l.producto.unidad}` : ''}`)
+const textoCantidad = (l) => (l.valor ? dinero(l.valor) : textoPeso(l.cantidad, l.producto.unidad).replace(/ (unidad|unidades)$/, ''))
 
 function Detalle({ producto: p, sugeridos, onVerOtro, onAgregar, onCerrar }) {
-  const [cantidad, setCantidad] = useState(paso_(p.unidad))
+  const [cantidad, setCantidad] = useState(cantidadInicial(p.unidad))
+  const [gramosTxt, setGramosTxt] = useState('')        // gramos escritos a mano (solo productos por kilo)
+  const gramos = leerGramos(gramosTxt)
+  const gramosMal = gramosTxt !== '' && gramos == null
+  const minimo = esKilo(p.unidad) ? MIN_GRAMOS / 1000 : paso_(p.unidad)
+  const poner = (c) => { setGramosTxt(''); setCantidad(Math.round(c * 1000) / 1000) }
   const [modo, setModo] = useState('cantidad')          // 'cantidad' | 'valor'
   const [valorTxt, setValorTxt] = useState('')
   const valor = Math.round(Number(String(valorTxt).replace(/\D/g, '')) || 0)
@@ -126,15 +132,31 @@ function Detalle({ producto: p, sugeridos, onVerOtro, onAgregar, onCerrar }) {
         </div>
       )}
       {p.disponible && !(porPeso && modo === 'valor') && (
-        <div className="grid grid-cols-[2.75rem_1fr_2.75rem] gap-2 items-center">
-          <button onClick={() => setCantidad(c => Math.max(paso_(p.unidad), c - paso_(p.unidad)))}
-            className="h-11 rounded-xl bg-slate-100 text-xl active:bg-slate-200" aria-label="Menos">−</button>
-          <p className="text-center font-semibold">{numero(cantidad)} {p.unidad === 'und' ? (cantidad === 1 ? 'unidad' : 'unidades') : p.unidad}</p>
-          <button onClick={() => setCantidad(c => c + paso_(p.unidad))}
-            className="h-11 rounded-xl bg-slate-100 text-xl active:bg-slate-200" aria-label="Más">+</button>
+        <div className="space-y-2">
+          {esKilo(p.unidad) && (
+            <>
+              <div className="grid grid-cols-5 gap-2">
+                {[100, 250, 500, 1000, 1500].map(g => (
+                  <button key={g} onClick={() => poner(g / 1000)}
+                    className={`h-10 rounded-xl text-xs font-semibold ${Math.round(cantidad * 1000) === g && !gramosTxt ? 'bg-cibus text-white' : 'bg-slate-100 text-slate-600'}`}>{g >= 1000 ? `${numero(g / 1000)} kg` : `${g} g`}</button>
+                ))}
+              </div>
+              <input inputMode="numeric" value={gramosTxt} onChange={e => { const t = e.target.value.replace(/\D/g, '').slice(0, 5); setGramosTxt(t); const g = leerGramos(t); if (g) setCantidad(g / 1000) }}
+                placeholder="O escribe los gramos que quieres. Ej: 200" aria-label="Gramos" className={claseInput} />
+              {gramosMal && <p className="text-sm text-naranja-oscuro">Escribe entre {MIN_GRAMOS} y 20.000 gramos.</p>}
+            </>
+          )}
+          <div className="grid grid-cols-[2.75rem_1fr_2.75rem] gap-2 items-center">
+            <button onClick={() => poner(Math.max(minimo, cantidad - paso_(p.unidad)))}
+              className="h-11 rounded-xl bg-slate-100 text-xl active:bg-slate-200" aria-label="Menos">−</button>
+            <p className="text-center font-semibold">{textoPeso(cantidad, p.unidad)}</p>
+            <button onClick={() => poner(cantidad + paso_(p.unidad))}
+              className="h-11 rounded-xl bg-slate-100 text-xl active:bg-slate-200" aria-label="Más">+</button>
+          </div>
+          {porPeso && !gramosMal && <p className="text-xs text-slate-500 text-center">{textoPeso(cantidad, p.unidad)} de {p.nombre} = {dinero(Math.round(Number(p.precio_venta) * cantidad))}</p>}
         </div>
       )}
-      <button disabled={!p.disponible || (porPeso && modo === 'valor' && valor < 500)}
+      <button disabled={!p.disponible || (porPeso && modo === 'valor' && valor < 500) || gramosMal}
         onClick={() => (porPeso && modo === 'valor' ? onAgregar(p, cantidadDeValor(p, valor), valor) : onAgregar(p, cantidad))}
         className="w-full h-12 rounded-xl bg-marca text-white font-semibold disabled:opacity-30 active:bg-marca-oscuro">
         Agregar al pedido
@@ -356,13 +378,13 @@ export default function TiendaPublica() {
     supabase.from('menu_hoy_publico').select('*').maybeSingle().then(({ data }) => setMenuHoy(data ?? null), () => {})
   }, [])
   const agregarIngredientes = (lista) => setPedido(prev => {
-    const nuevos = lista.filter(p => !prev.some(l => l.producto.id === p.id)).map(p => ({ producto: p, cantidad: paso_(p.unidad) }))
+    const nuevos = lista.filter(p => !prev.some(l => l.producto.id === p.id)).map(p => ({ producto: p, cantidad: cantidadInicial(p.unidad) }))
     return [...prev, ...nuevos]
   })
   const agregarRapido = (producto) => setPedido(prev => {
     const i = prev.findIndex(l => l.producto.id === producto.id)
     if (i >= 0) return prev
-    return [...prev, { producto, cantidad: paso_(producto.unidad) }]
+    return [...prev, { producto, cantidad: cantidadInicial(producto.unidad) }]
   })
   const elegirCategoria = (c) => {
     setCategoria(c)
@@ -412,7 +434,7 @@ export default function TiendaPublica() {
         if (rp.ok) medioPago = pagoMedio
       }
       const lineas = data.lineas.map(l =>
-        `• ${numero(l.cantidad)}${l.unidad === 'und' ? '×' : ' ' + l.unidad} ${l.nombre} — ${dinero(l.subtotal)}${l.promo ? ` [${l.promo}]` : ''}`)
+        `• ${l.unidad === 'und' ? numero(l.cantidad) + '×' : textoPeso(l.cantidad, l.unidad)} ${l.nombre} — ${dinero(l.subtotal)}${l.promo ? ` [${l.promo}]` : ''}`)
       t = `Hola, quiero hacer el pedido N.º ${numeroPedido}:\n\n${lineas.join('\n')}\n\nTotal: ${dinero(data.subtotal ?? data.total)}${recoge ? '' : data.por_confirmar ? '\nDomicilio: lo confirma la tienda' : textoDomicilio(data.domicilio == null ? domicilio : (costoDom == null && !modoKm && Number(data.domicilio) === 0 ? null : Number(data.domicilio)), data.domicilio != null ? Number(data.subtotal) : Number(data.total))}${!recoge && data.km ? `\nDistancia aprox.: ${numero(data.km)} km` : ''}\n${medioPago ? `Pago: ${textoMedio(medioPago)} al ${numeroBonito(pagoCfg.numero)} (te aviso cuando pague)` : 'Pago: al recibir'}\n\n${lineaDatos(datosPedido, recoge)}`
     } else if (err && !/could not find the function|schema cache|PGRST202/i.test(`${err.message} ${err.code}`)) {
       if (ventana) ventana.close()
@@ -421,7 +443,7 @@ export default function TiendaPublica() {
     } else {
       // todavía sin migracion-v12: se manda solo el mensaje
       const lineas = cuenta.detalle.map(l =>
-        `• ${numero(l.cantidad)}${l.producto.unidad === 'und' ? '×' : ' ' + l.producto.unidad} ${l.producto.nombre} — ${dinero(l.bruto - l.descuento)}\n  ${window.location.origin}${rutaProducto(l.producto)}`)
+        `• ${l.producto.unidad === 'und' ? numero(l.cantidad) + '×' : textoPeso(l.cantidad, l.producto.unidad)} ${l.producto.nombre} — ${dinero(l.bruto - l.descuento)}\n  ${window.location.origin}${rutaProducto(l.producto)}`)
       t = `Hola, quiero hacer este pedido:\n\n${lineas.join('\n')}\n\nTotal: ${dinero(total)}${textoDomicilio(domicilio, total)}\n\n${lineaDatos(datosPedido, recoge)}`
     }
     recordarDatos(recoge ? { ...datosPedido, direccion: datosGuardados().direccion } : datosPedido)
