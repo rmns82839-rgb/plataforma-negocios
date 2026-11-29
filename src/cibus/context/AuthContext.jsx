@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import { borrarBorradores } from '../lib/usePersistido'
 import { supabase } from '../lib/supabase'
 import { borrarCache } from '../lib/offline'
+import { useConfig } from '../lib/config'
 
 const AuthContext = createContext(null)
 
@@ -18,11 +19,11 @@ function sesionGuardada() {
   } catch { /* sin acceso al almacenamiento */ }
   return null
 }
-const MINUTOS_INACTIVIDAD = 60
 
 export function AuthProvider({ children }) {
   const [sesion, setSesion] = useState(null)
   const [cargando, setCargando] = useState(true)
+  const { cierreMin } = useConfig()      // lo elige el dueño en «Mi negocio»: minutos sin usar la app (0 = nunca se cierra sola)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -39,18 +40,18 @@ export function AuthProvider({ children }) {
 
   const salir = async () => { borrarBorradores('panel:'); borrarCache(); await supabase.auth.signOut(); setSesion(null) }   // la pantalla abierta no pasa a otra persona
 
-  // Seguridad: si nadie toca la pantalla durante 60 min, se cierra la sesión
-  // (por si el celular o la tablet queda olvidado en el mostrador).
+  // Seguridad: si nadie toca la pantalla durante el tiempo que eligió el dueño (por defecto 60 min), se cierra la sesión
+  // (por si el celular o la tablet queda olvidado en el mostrador). Con 0 no se cierra sola.
   const conSesion = Boolean(sesion)
   useEffect(() => {
-    if (!conSesion) return
+    if (!conSesion || !(cierreMin > 0)) return
     let t
-    const reiniciar = () => { clearTimeout(t); t = setTimeout(() => { supabase.auth.signOut().finally(() => setSesion(null)) }, MINUTOS_INACTIVIDAD * 60000) }
+    const reiniciar = () => { clearTimeout(t); t = setTimeout(() => { supabase.auth.signOut().finally(() => setSesion(null)) }, cierreMin * 60000) }
     const eventos = ['pointerdown', 'keydown', 'touchstart', 'scroll']
     eventos.forEach(e => window.addEventListener(e, reiniciar, { passive: true }))
     reiniciar()
     return () => { clearTimeout(t); eventos.forEach(e => window.removeEventListener(e, reiniciar)) }
-  }, [conSesion])
+  }, [conSesion, cierreMin])
 
   return (
     <AuthContext.Provider value={{ sesion, cargando, salir }}>

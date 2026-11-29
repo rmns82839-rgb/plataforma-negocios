@@ -1933,6 +1933,23 @@ await q(`update catalogo_base set en_portada=false, eliminado_en=null where id=$
   } else console.log('   (aviso: no hay producto de A para probar actualizado_en)')
 }
 
+// ---------- 64: el dueño elige a los cuántos minutos se cierra la sesión por inactividad ----------
+{
+  const sql64 = fs.readFileSync(path.join(sqlDir, '64-cierre-por-inactividad.sql'), 'utf8')
+  await db.exec(sql64.split('-- ---------- VERIFICACIÓN')[0])
+  await db.exec(sql64.split('-- ---------- VERIFICACIÓN')[0])      // idempotente
+  for (const f of (await q(sql64.split(/-- -+ VERIFICACIÓN[^\n]*\n/)[1])).rows) { pruebas++; if (f.ok) console.log('✓', f.chequeo); else { fallas++; console.log('✗', f.chequeo) } }
+  await ok('por defecto son 60 minutos (lo que había)', 'duenoA', () => q(`select cierre_inactividad_min m from negocio_reglas where negocio_id=$1`, [A]), r => r.rows[0].m === 60)
+  await ok('el dueño elige 240 minutos', 'duenoA', async () => { await q(`update negocio_reglas set cierre_inactividad_min=240 where negocio_id=$1`, [A]); return q(`select cierre_inactividad_min m from negocio_reglas where negocio_id=$1`, [A]) }, r => r.rows[0].m === 240)
+  await ok('el dueño elige 0 = nunca', 'duenoA', async () => { await q(`update negocio_reglas set cierre_inactividad_min=0 where negocio_id=$1`, [A]); return q(`select cierre_inactividad_min m from negocio_reglas where negocio_id=$1`, [A]) }, r => r.rows[0].m === 0)
+  await ok('el cambio de A no toca a la tienda B', 'duenoB', () => q(`select cierre_inactividad_min m from negocio_reglas where negocio_id=$1`, [B]), r => r.rows[0].m === 60)
+  await ok('el cajero no puede cambiarlo', 'cajeroA', () => q(`update negocio_reglas set cierre_inactividad_min=5 where negocio_id=$1 returning negocio_id`, [A]), r => r.rows.length === 0)
+  await ok('el dueño de otra tienda no puede cambiarlo', 'duenoB', () => q(`update negocio_reglas set cierre_inactividad_min=5 where negocio_id=$1 returning negocio_id`, [A]), r => r.rows.length === 0)
+  await falla('más de 24 horas no vale', 'duenoA', () => q(`update negocio_reglas set cierre_inactividad_min=1441 where negocio_id=$1`, [A]), 'check')
+  await falla('un valor negativo no vale', 'duenoA', () => q(`update negocio_reglas set cierre_inactividad_min=-1 where negocio_id=$1`, [A]), 'check')
+  await como('duenoA', () => q(`update negocio_reglas set cierre_inactividad_min=60 where negocio_id=$1`, [A]))
+}
+
 console.log('\n--- Verificación automática de la base ---')
 const ver = await como('sistema', () => q(`select * from verificar_aislamiento()`))
 for (const f of ver.rows) { pruebas++; if (f.ok) console.log('✓', f.chequeo); else { fallas++; console.log('✗', f.chequeo, '→', f.detalle) } }

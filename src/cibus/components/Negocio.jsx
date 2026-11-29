@@ -23,7 +23,7 @@ const VACIO = {
   nombre: '', nit: '', direccion: '', ciudad: '', telefono: '', email: '', web: '',
   titulo_factura: 'Comprobante de venta', nota_pie: '', logo: null, ver_logo: false,
   prefijo_factura: '', comision_datafono: '', margen_minimo: '',
-  mora_mensual: '', descuento_mayorista: '', bloquear_credito_mora: true,
+  mora_mensual: '', descuento_mayorista: '', bloquear_credito_mora: true, cierre_inactividad_min: '60',
   instagram: '', facebook: '', tiktok: '', whatsapp: '', horario: '', maps_url: '', razon_social: '', correo_datos: '',
   domicilio_costo: '', envio_gratis_desde: '', zona_domicilio: '', formas_pago_tienda: '',
   domicilio_costo_ropa: '', envio_gratis_desde_ropa: '',
@@ -53,6 +53,7 @@ export default function Negocio() {
   const [hayV26, setHayV26] = useState(false)     // ya se ejecutó migracion-v26.sql (domicilio propio para ropa)
   const [hayV42, setHayV42] = useState(false)     // ya se ejecutó migracion-v42.sql (kilómetros incluidos en la tarifa base)
   const [hayV37, setHayV37] = useState(false)     // ya se ejecutó migracion-v37.sql (domicilio por distancia)
+  const [hayCierre, setHayCierre] = useState(false) // ya se ejecutó el SQL 64 (cierre de sesión por inactividad)
 
   useEffect(() => {
     supabase.from('negocio').select('*').eq('id', 1).maybeSingle().then(({ data, error }) => {
@@ -63,6 +64,7 @@ export default function Negocio() {
       setHayV26(Boolean(data) && 'domicilio_costo_ropa' in data)
       setHayV37(Boolean(data) && 'dom_modo' in data)
       setHayV42(Boolean(data) && 'dom_km_incluidos' in data)
+      setHayCierre(Boolean(data) && 'cierre_inactividad_min' in data)
       const base = data ? { ...VACIO, ...Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v ?? VACIO[k] ?? ''])) } : VACIO
       guardado.current = JSON.stringify(base)
       const borr = leerBorrador(CLAVE_BORRADOR, DOCE_HORAS)
@@ -118,6 +120,7 @@ export default function Negocio() {
         domicilio_costo: pesos(f.domicilio_costo), envio_gratis_desde: pesos(f.envio_gratis_desde),
         zona_domicilio: limpio(f.zona_domicilio), formas_pago_tienda: limpio(f.formas_pago_tienda),
       } : {}),
+      ...(hayCierre ? { cierre_inactividad_min: [0, 15, 30, 60, 120, 240, 480].includes(Number(f.cierre_inactividad_min)) ? Number(f.cierre_inactividad_min) : 60 } : {}),
       ...(hayV26 ? { domicilio_costo_ropa: pesos(f.domicilio_costo_ropa), envio_gratis_desde_ropa: pesos(f.envio_gratis_desde_ropa) } : {}),
       ...(hayV37 ? {
         dom_modo: f.dom_modo === 'km' ? 'km' : 'fijo', dom_base: pesos(f.dom_base), dom_por_km: pesos(f.dom_por_km),
@@ -258,6 +261,18 @@ export default function Negocio() {
                      onChange={e => setF(p => ({ ...p, bloquear_credito_mora: e.target.checked }))} className="h-6 w-6 accent-marca" />
             </label>
           </>
+        )}
+        {hayCierre && (
+          <Campo etiqueta="Cerrar la sesión si no se usa la app durante">
+            <select value={String(f.cierre_inactividad_min)} onChange={poner('cierre_inactividad_min')} className={claseInput}>
+              {[[15, '15 minutos'], [30, '30 minutos'], [60, '1 hora (recomendado)'], [120, '2 horas'], [240, '4 horas'], [480, '8 horas'], [0, 'Nunca: la sesión queda abierta']].map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+            </select>
+            <span className="block text-xs text-slate-400 mt-1">
+              {Number(f.cierre_inactividad_min) === 0
+                ? 'Ojo: si un celular o tablet se queda olvidado, cualquiera podría usar la caja. Quien salga a despachar no tendrá que volver a entrar.'
+                : 'Vale para todo el equipo. Si alguien sale a despachar y vuelve después de este tiempo, tendrá que entrar de nuevo.'}
+            </span>
+          </Campo>
         )}
         <p className="text-xs text-slate-400 -mt-2">
           La numeración empieza en 00001 (con el prefijo si lo pones). El cajero no puede vender por debajo del costo más este margen,
