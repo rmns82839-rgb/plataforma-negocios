@@ -11,6 +11,7 @@ import { numeroFactura, subtotalVenta } from '../lib/factura'
 import { useDueno } from '../context/rol'
 import BarraFija from './BarraFija'
 import { leerBorrador, guardarBorrador, DOCE_HORAS } from '../lib/borrador'
+import { hayVentaEnCurso, hayCupo, ventaEnEspera, totalAproximado } from '../lib/reversaCaja'
 
 // Lista de ventas del periodo. Desde aquí el dueño puede anular una venta (con motivo).
 export default function VentasLista({ rango }) {
@@ -50,10 +51,27 @@ export default function VentasLista({ rango }) {
   // Reversar: la venta se deshace y sus productos quedan esperando en la caja (en la venta en curso)
   const reversar = async () => {
     setEnviando(true); setErrorAnular('')
+    // Si ya hay una venta abierta en la Caja, la reversada no se mezcla con ella: esa pasa a "en espera"
+    if (!hayCupo(leerBorrador('borrador-caja', DOCE_HORAS), leerBorrador('borrador-caja-espera', DOCE_HORAS))) {
+      setEnviando(false)
+      return setErrorAnular('Hay 6 ventas abiertas en la Caja. Termina o descarta una y vuelve a reversar.')
+    }
+    let aparto = false
     const { data: r, error: err } = await supabase.rpc('reversar_venta', { p_venta_id: abierta.id, p_motivo: motivo.trim() || null })
     setEnviando(false)
     if (err) return setErrorAnular(err.message)
     if (!r?.ropa) {
+      const enCurso = leerBorrador('borrador-caja', DOCE_HORAS)
+      if (hayVentaEnCurso(enCurso)) {
+        let precios = new Map()
+        try {
+          const { data: ps } = await supabase.from('productos').select('id, precio_venta').in('id', enCurso.lineas.map(l => l.id))
+          precios = new Map((ps ?? []).map(p => [p.id, Number(p.precio_venta)]))
+        } catch { /* sin precios: el total se recalcula al retomar la venta */ }
+        guardarBorrador('borrador-caja-espera', ventaEnEspera(enCurso, leerBorrador('borrador-caja-espera', DOCE_HORAS), totalAproximado(enCurso.lineas, precios), crypto.randomUUID()))
+        guardarBorrador('borrador-caja', null)
+        aparto = true
+      }
       const g = leerBorrador('borrador-caja', DOCE_HORAS) ?? { lineas: [] }
       const lineas = [...(g.lineas ?? [])]
       for (const i of r?.items ?? []) {
@@ -67,7 +85,7 @@ export default function VentasLista({ rango }) {
     setAbierta(null)
     setAviso(r?.ropa
       ? `Factura ${numeroFactura(r?.numero)} reversada. Era de ropa: vuelve a registrarla desde Ropa.`
-      : `Factura ${numeroFactura(r?.numero)} reversada. Sus productos te esperan en la Caja.`)
+      : `Factura ${numeroFactura(r?.numero)} reversada. Sus productos te esperan en la Caja.${aparto ? ' La venta que tenias abierta quedo en espera, en Ventas abiertas.' : ''}`)
     cargar()
   }
 
