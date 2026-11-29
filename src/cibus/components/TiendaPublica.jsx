@@ -11,6 +11,7 @@ import { dinero, numero } from '../lib/formato'
 import { esKilo, pasoTienda, cantidadInicial, leerGramos, textoPeso, MIN_GRAMOS } from '../lib/pesaje'
 import { claseInput } from '../lib/estilos'
 import { coincide } from '../lib/buscar'
+import { ordenarCatalogo } from '../lib/ordenCatalogo'
 import { rutaProducto, idDeLaDireccion } from '../lib/tiendaUrl'
 import { slugActual } from '../lib/enlaces'
 import Modal from './Modal'
@@ -300,9 +301,10 @@ export default function TiendaPublica() {
                  precio: v.precio, antes: Number(p.precio_venta), nota: v.nota, ahorro: v.ahorro } : null
   }).filter(Boolean), [productos, promos])
   const idsOferta = useMemo(() => new Set(enOferta.map(d => d.id)), [enOferta])
-  const visibles = productos.filter(p =>
+  const visiblesSinOrden = productos.filter(p =>
     (categoria === 'todas' || p.categoria === categoria) && coincide([p.nombre, p.categoria, p.descripcion], texto)
     && (!soloOfertas || idsOferta.has(p.id)))
+  const visibles = texto.trim() ? ordenarCatalogo(visiblesSinOrden, texto) : visiblesSinOrden      // al buscar, lo que mejor encaja va primero y los agotados al final
   useEffect(() => { setMostrar(PAGINA_CATALOGO) }, [categoria, texto, soloOfertas])
   const verOferta = (id) => { const p = productos.find(x => x.id === id); if (p) abrir(p) }
   const verTodasOfertas = () => { setSoloOfertas(true); setCategoria('todas'); setTexto(''); window.scrollTo({ top: 0, behavior: 'smooth' }) }
