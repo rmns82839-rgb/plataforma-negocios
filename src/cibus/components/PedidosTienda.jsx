@@ -59,7 +59,7 @@ export default function PedidosTienda({ onCobrar }) {
     const imgs = await imagenesDeProductos(filas.flatMap(p => (p.pedido_tienda_items ?? []).map(it => it.producto_id)))
     const conFoto = filas.map(p => ({ ...p, pedido_tienda_items: (p.pedido_tienda_items ?? []).map(it => ({ ...it, imagenes: imgs[it.producto_id]?.imagenes ?? [] })) }))
     setLista(estado === 'pendiente' ? conFoto.filter(p => !p.en_caja) : conFoto)       // los que ya pasaron a la Caja quedan en «En proceso»
-    const cols = 'id, estado, numero, nombre, total, entrega, seguimiento, creado_en'
+    const cols = 'id, estado, numero, nombre, total, entrega, seguimiento, creado_en, telefono'
     let t = await supabase.from('pedidos_tienda').select(cols + ', en_caja').order('creado_en', { ascending: false }).range(0, 999)
     if (t.error) t = await supabase.from('pedidos_tienda').select(cols).order('creado_en', { ascending: false }).range(0, 999)       // sin la columna en_caja
     const todos = t.data ?? []
@@ -145,6 +145,10 @@ export default function PedidosTienda({ onCobrar }) {
                   </div>
                   <div className="grid gap-1 justify-items-end">
                     <span className={`text-[11px] font-semibold px-2.5 py-1 rounded-full ${claseEtapa(x)}`}>{etapaProceso(x)}</span>
+                    {(() => {
+                      const wa = enlaceWhatsApp(x.telefono, `Hola ${String(x.nombre ?? '').split(' ')[0]}, ${x.seguimiento === 'en_camino' ? `tu pedido N.\u00BA ${x.numero} ya va en camino. Te llega en unos 10 a 20 minutos, seg\u00FAn la distancia.` : `ya tomamos tu pedido N.\u00BA ${x.numero} y lo estamos alistando. Te avisamos cuando salga.`}`)
+                      return wa ? <a href={wa} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-marca underline">Avisar por WhatsApp</a> : null
+                    })()}
                     {x.estado === 'pendiente'
                       ? <button onClick={() => soltar(x)} className="text-xs text-slate-500 underline">Devolver a pendientes</button>
                       : <button onClick={() => setEstado('atendido')} className="text-xs text-slate-500 underline">Ver en Atendidos</button>}
