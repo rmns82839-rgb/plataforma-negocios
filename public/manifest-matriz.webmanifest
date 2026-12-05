@@ -1,0 +1,18 @@
+{
+  "id": "/",
+  "name": "Matriz — El origen de lo bueno",
+  "short_name": "Matriz",
+  "description": "Tienda en línea, caja e inventario para negocios de barrio, y directorio de tiendas cerca de ti.",
+  "lang": "es-CO",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F7F4EC",
+  "theme_color": "#0B0B0B",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

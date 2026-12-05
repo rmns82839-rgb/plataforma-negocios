@@ -41,8 +41,9 @@ export function ponerManifest(slug, { panel = false, color } = {}) {
 }
 
 export function quitarManifest() {
-  document.head.querySelector('link[rel="manifest"]')?.remove()
-  document.head.querySelector('link[rel="apple-touch-icon"]')?.remove()
+  // al salir de una tienda se vuelve al manifiesto de la plataforma (así «Descargar la app» sigue instalando de un toque)
+  const m = document.head.querySelector('link[rel="manifest"]'); if (m) m.href = '/manifest-matriz.webmanifest'
+  const a = document.head.querySelector('link[rel="apple-touch-icon"]'); if (a) a.href = '/apple-touch-icon.png'
   const t = document.head.querySelector('meta[name="theme-color"]'); if (t) t.content = '#F7F4EC'
 }
 
