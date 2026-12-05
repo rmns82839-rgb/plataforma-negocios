@@ -26,8 +26,10 @@ export default function MiPlan({ ctx, volver }) {
           <Seccion>
             <p className="text-lg text-tinta/70">Tu plan</p>
             <p className="text-3xl font-bold text-principal">{p.nombre}</p>
-            <p className="mt-2 text-2xl font-bold">{p.precio_vigente > 0 ? `${cop(p.precio_vigente)} al mes` : 'Sin costo'}</p>
-            {p.fundador_hasta && p.precio_vigente < p.precio_mensual && <p className="mt-1 text-lg">Precio de fundador hasta el {fecha(p.fundador_hasta)}. Después: {cop(p.precio_mensual)} al mes.</p>}
+            <p className="mt-2 text-2xl font-bold">{p.gratis_hasta ? '🎁 Gratis por ahora' : p.precio_vigente > 0 ? `${cop(p.precio_vigente)} al mes` : 'Sin costo'}</p>
+            {p.gratis_hasta && <p className="mt-1 text-lg">Tus meses de regalo duran hasta el {fecha(p.gratis_hasta)}{p.promo_numero ? ` (eres el negocio fundador n.º ${p.promo_numero})` : ''}. Después: {cop(p.precio_despues)} al mes{p.es_fundador ? ', precio de fundador que se mantiene mientras sigas con nosotros' : ''}.</p>}
+            {!p.gratis_hasta && p.fundador_hasta && p.precio_vigente < p.precio_mensual && <p className="mt-1 text-lg">Precio de fundador hasta el {fecha(p.fundador_hasta)}. Después: {cop(p.precio_mensual)} al mes.</p>}
+            {!p.gratis_hasta && p.es_fundador && !p.fundador_hasta && p.precio_vigente < p.precio_mensual && <p className="mt-1 text-lg">Precio de fundador: se mantiene mientras sigas con nosotros.</p>}
           </Seccion>
           <Seccion titulo="Tu uso">
             <div className="space-y-2 text-lg">

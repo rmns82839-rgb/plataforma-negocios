@@ -61,6 +61,20 @@ export function precioTexto(p) {
   return { principal: `${dinero(mensual)}/mes`, detalle: '' }
 }
 
+/** La promoción de lanzamiento de un plan: { titulo, detalle } o null si no hay (apagada, plan gratis o sin cupos). */
+export function promoTexto(p) {
+  const pr = p?.promo
+  if (!pr) return null
+  const restantes = Number(pr.restantes ?? 0), meses = Number(pr.meses ?? 0), cupos = Number(pr.cupos ?? 0)
+  if (!(restantes > 0) || !(meses > 0)) return null
+  const gratis = meses === 1 ? '1 mes gratis' : `${meses} meses gratis`
+  return {
+    titulo: gratis,
+    detalle: restantes === 1 ? '¡Queda el último cupo!' : `Quedan ${restantes} de ${cupos} cupos`,
+    restantes, cupos, meses,
+  }
+}
+
 /** Dirección web sugerida a partir del nombre: «Moda Luna & Cía» → «moda-luna-cia». */
 export function slugSugerido(nombre) {
   const s = String(nombre ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 38).replace(/-+$/g, '')

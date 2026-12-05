@@ -6,7 +6,7 @@ import { ir } from '../lib/ruta'
 import { Btn, Aviso, Campo, clsInput, BarraFija, PiePlataforma } from '../tienda/ui'
 import MarcaMatriz from '../tienda/MarcaMatriz'
 import SelectorCiudad from '../tienda/SelectorCiudad'
-import { TIPOS_NEGOCIO, validarSolicitud, precioTexto, soloCelular } from '../lib/solicitud'
+import { TIPOS_NEGOCIO, validarSolicitud, precioTexto, promoTexto, soloCelular } from '../lib/solicitud'
 import { leerRegistro, guardarRegistro, borrarRegistro } from '../lib/borradorRegistro'
 
 const PASOS = ['tipo', 'datos', 'revisar']
@@ -26,7 +26,7 @@ function OpcionTipo({ t, activo, onClick }) {
 }
 
 function TarjetaPlan({ p, activo, onClick, recomendado = false }) {
-  const pr = precioTexto(p)
+  const pr = precioTexto(p), promo = promoTexto(p)
   return (
     <button type="button" role="radio" aria-checked={activo} onClick={onClick}
       className={`w-full rounded-2xl border-2 p-4 text-left transition active:scale-[0.99] ${activo ? 'border-principal bg-principal/5 ring-2 ring-principal' : 'border-black/10 bg-white'}`}>
@@ -39,6 +39,7 @@ function TarjetaPlan({ p, activo, onClick, recomendado = false }) {
         <span className={`flex h-8 w-8 items-center justify-center rounded-full border-2 text-lg font-bold ${activo ? 'border-principal bg-principal text-white' : 'border-black/20 text-transparent'}`} aria-hidden="true">✓</span>
       </span>
       <span className="mt-3 block">
+        {promo && <span className="mb-2 block rounded-xl bg-esmeralda/10 px-3 py-2 text-base font-bold leading-snug text-esmeralda">🎁 {promo.titulo} · <span className="font-semibold">{promo.detalle}</span></span>}
         <span className="block text-2xl font-bold text-principal">{pr.principal}</span>
         {pr.detalle && <span className="block text-base leading-snug text-tinta/70">{pr.detalle}</span>}
       </span>

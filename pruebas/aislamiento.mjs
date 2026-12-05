@@ -1950,6 +1950,47 @@ await q(`update catalogo_base set en_portada=false, eliminado_en=null where id=$
   await como('duenoA', () => q(`update negocio_reglas set cierre_inactividad_min=60 where negocio_id=$1`, [A]))
 }
 
+// ---------- 65: promoción «2 meses gratis a los primeros N negocios» ----------
+{
+  const sql65 = fs.readFileSync(path.join(sqlDir, '65-promo-lanzamiento.sql'), 'utf8')
+  await db.exec(sql65.split('-- ---------- VERIFICACIÓN')[0])
+  await db.exec(sql65.split('-- ---------- VERIFICACIÓN')[0])      // idempotente
+  for (const f of (await q(sql65.split(/-- -+ VERIFICACIÓN[^\n]*\n/)[1])).rows) { pruebas++; if (f.ok) console.log('✓', f.chequeo); else { fallas++; console.log('✗', f.chequeo) } }
+  await ok('los negocios que ya existían NO entran a la promo', 'sistema', () => q(`select count(*)::int n from negocios where promo_numero is not null`), r => r.rows[0].n === 0)
+  await ok('Hay 100 cupos y 2 meses por defecto', 'sistema', () => q(`select cupos, meses, activa from promo_lanzamiento`), r => r.rows[0].cupos === 100 && r.rows[0].meses === 2 && r.rows[0].activa === true)
+  await como('sistema', () => q(`update promo_lanzamiento set cupos = 2`))
+  const P1 = (await como('sistema', () => crear('promo-uno', 'Promo 1', 'tienda', 'promo1@prueba.com', 'gestion'))).id
+  const P2 = (await como('sistema', () => crear('promo-dos', 'Promo 2', 'tienda', 'promo2@prueba.com', 'gestion'))).id
+  const P3 = (await como('sistema', () => crear('promo-tres', 'Promo 3', 'tienda', 'promo3@prueba.com', 'gestion'))).id
+  const PV = (await como('sistema', () => crear('promo-vitrina', 'Promo V', 'tienda', 'promov@prueba.com', 'vitrina'))).id
+  await ok('el primero recibe el regalo (cupo 1)', 'sistema', () => q(`select promo_numero n, gratis_hasta g, fundador f, fundador_desde fd from negocios where id=$1`, [P1]), r => r.rows[0].n === 1 && r.rows[0].g && String(r.rows[0].fd) === String(r.rows[0].g) && r.rows[0].f === true)
+  await ok('el segundo recibe el regalo (cupo 2)', 'sistema', () => q(`select promo_numero n from negocios where id=$1`, [P2]), r => r.rows[0].n === 2)
+  await ok('el tercero ya no (se acabaron los cupos)', 'sistema', () => q(`select promo_numero n, gratis_hasta g from negocios where id=$1`, [P3]), r => r.rows[0].n === null && r.rows[0].g === null)
+  await ok('un plan gratis (Vitrina) no gasta cupo ni recibe regalo', 'sistema', () => q(`select promo_numero n from negocios where id=$1`, [PV]), r => r.rows[0].n === null)
+  await ok('los cupos nunca pasan de lo configurado', 'sistema', () => q(`select count(*)::int n from negocios where promo_numero is not null`), r => r.rows[0].n === 2)
+  await ok('planes_publicos (anónimo) informa 0 cupos restantes en los planes de pago y nada en Vitrina', 'anon',
+    () => q(`select planes_publicos() p`), r => { const ps = r.rows[0].p; const g = ps.find(x => x.clave === 'gestion'); const v = ps.find(x => x.clave === 'vitrina'); return g.promo.restantes === 0 && g.promo.meses === 2 && v.promo === null })
+  await ok('mi_plan: el dueño ve que no paga mientras dure el regalo y cuánto pagará después', 'sistema', async () => {
+    await q(`insert into negocio_miembros (negocio_id, user_id, rol) values ($1,$2,'dueno') on conflict do nothing`, [P1, U.duenoA]); return null
+  })
+  await ok('mi_plan del negocio con regalo: precio_vigente 0, después = precio de fundador', 'duenoA', () => q(`select mi_plan($1) p`, [P1]),
+    r => { const p = r.rows[0].p; return p.precio_vigente === 0 && p.gratis_hasta && Number(p.precio_despues) === 39900 && p.es_fundador === true && p.promo_numero === 1 })
+  await como('sistema', () => q(`update negocios set gratis_hasta = hoy_colombia() - 1 where id=$1`, [P1]))
+  await ok('mi_plan al terminar el regalo: cobra el precio de fundador y no muestra gratis_hasta', 'duenoA', () => q(`select mi_plan($1) p`, [P1]),
+    r => { const p = r.rows[0].p; return Number(p.precio_vigente) === 39900 && p.gratis_hasta === null })
+  await falla('el dueño no puede darse la promo ni cambiar la fecha', 'duenoA', () => q(`update negocios set gratis_hasta = current_date + 400 where id=$1 returning id`, [P1]), 'permission denied|cero')
+  await falla('el dueño no puede leer la configuración de la promo', 'duenoA', () => q(`select * from promo_lanzamiento`), 'permission denied')
+  await falla('anónimo no lee la configuración de la promo', 'anon', () => q(`select * from promo_lanzamiento`), 'permission denied')
+  await falla('un usuario con sesión no libera cupos', 'duenoA', () => q(`select quitar_promo_negocio($1)`, [P1]), 'permission denied')
+  await como('sistema', () => q(`select quitar_promo_negocio($1)`, [P2]))
+  const P4 = (await como('sistema', () => crear('promo-cuatro', 'Promo 4', 'tienda', 'promo4@prueba.com', 'gestion'))).id
+  await ok('al liberar un cupo, el siguiente negocio lo recibe', 'sistema', () => q(`select promo_numero n from negocios where id=$1`, [P4]), r => r.rows[0].n === 2)
+  await como('sistema', () => q(`update promo_lanzamiento set activa = false`))
+  const P5 = (await como('sistema', () => crear('promo-cinco', 'Promo 5', 'tienda', 'promo5@prueba.com', 'gestion'))).id
+  await ok('con la promo apagada nadie la recibe', 'sistema', () => q(`select promo_numero n from negocios where id=$1`, [P5]), r => r.rows[0].n === null)
+  await ok('apagada, planes_publicos no muestra promo', 'anon', () => q(`select planes_publicos() p`), r => r.rows[0].p.every(x => x.promo === null))
+}
+
 console.log('\n--- Verificación automática de la base ---')
 const ver = await como('sistema', () => q(`select * from verificar_aislamiento()`))
 for (const f of ver.rows) { pruebas++; if (f.ok) console.log('✓', f.chequeo); else { fallas++; console.log('✗', f.chequeo, '→', f.detalle) } }
