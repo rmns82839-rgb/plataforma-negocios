@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { promoTexto } from '../src/lib/solicitud.js'
+import { promoTexto, ofertaTexto } from '../src/lib/solicitud.js'
 let n = 0; const t = (nom, fn) => { fn(); n++; console.log('✓', nom) }
 const plan = (promo) => ({ clave: 'gestion', precio_mensual: 59900, promo })
 t('sin promo → null', () => assert.equal(promoTexto(plan(null)), null))
@@ -11,4 +11,9 @@ t('30 o menos: quedan pocos', () => assert.equal(promoTexto(plan({ meses: 2, cup
 t('10 o menos: últimos cupos', () => assert.equal(promoTexto(plan({ meses: 2, cupos: 100, restantes: 10 })).detalle, '¡Últimos cupos!'))
 t('1 mes en singular', () => assert.equal(promoTexto(plan({ meses: 1, cupos: 100, restantes: 5 })).titulo, '1 mes gratis'))
 t('último cupo', () => assert.equal(promoTexto(plan({ meses: 2, cupos: 100, restantes: 1 })).detalle, '¡Queda el último cupo!'))
+const g = { clave: 'gestion', precio_mensual: 59900, precio_fundador: 39900, meses_fundador: 0 }
+t('oferta con promo: el regalo va primero y el precio queda como «Luego»', () => { const r = ofertaTexto({ ...g, promo: { meses: 2, cupos: 100, restantes: 100 } }); assert.equal(r.gratis, '2 meses gratis'); assert.equal(r.principal, 'Luego $39.900/mes'); assert.equal(r.etiqueta, 'Cupos limitados') })
+t('oferta sin promo: el precio de siempre', () => { const r = ofertaTexto({ ...g, promo: null }); assert.equal(r.gratis, null); assert.equal(r.principal, '$39.900/mes') })
+t('el precio futuro de clientes nuevos ya no se grita en la tarjeta', () => { assert.ok(!/59\.900/.test(ofertaTexto({ ...g, promo: null }).detalle)); assert.ok(!/59\.900/.test(ofertaTexto({ ...g, promo: { meses: 2, cupos: 100, restantes: 5 } }).detalle)) })
+t('plan con precio de lanzamiento de 6 meses conserva su detalle', () => { const r = ofertaTexto({ clave: 'catalogo', precio_mensual: 14900, precio_fundador: 9900, meses_fundador: 6, promo: { meses: 2, cupos: 100, restantes: 50 } }); assert.equal(r.principal, 'Luego $9.900/mes'); assert.match(r.detalle, /después \$14\.900/) })
 console.log(`\n${n}/${n} pruebas correctas`)

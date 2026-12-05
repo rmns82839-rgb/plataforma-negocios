@@ -6,11 +6,58 @@ import MarcaMatriz from '../tienda/MarcaMatriz'
 
 const ROL = { dueno: 'Dueño', cajero: 'Cajero', soporte: 'Soporte (solo lectura)' }
 
+const fechaCorta = (iso) => new Date(iso).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })
+
+function Dato({ n, t }) {
+  return (
+    <div className="grid min-h-[84px] content-center rounded-2xl bg-white p-3 text-center shadow-sm">
+      <p className="text-3xl font-bold leading-none">{n}</p>
+      <p className="mt-1 text-base leading-tight text-tinta/70">{t}</p>
+    </div>
+  )
+}
+
+// Cómo va la plataforma: cuántos negocios hay, cuántos cupos de lanzamiento se han usado y los últimos que entraron.
+function ResumenAdmin({ r }) {
+  const promo = r.promo
+  return (
+    <div className="space-y-3 pt-2">
+      <div className="grid grid-cols-3 gap-2">
+        <Dato n={r.negocios} t="Negocios" />
+        <Dato n={r.publicados} t="Publicados" />
+        <Dato n={r.solicitudes_pendientes} t="Por revisar" />
+      </div>
+      {promo && (
+        <p className="rounded-2xl bg-white p-3 text-center text-base leading-snug shadow-sm">
+          🎁 Cupos de lanzamiento: <b>{promo.usados} de {promo.cupos}</b> usados{promo.activa ? '' : ' (oferta apagada)'}
+        </p>
+      )}
+      {r.ultimos?.length > 0 && (
+        <div className="rounded-2xl bg-white p-3 shadow-sm">
+          <h3 className="mb-2 text-lg font-bold leading-tight">Últimos negocios que entraron</h3>
+          <ul className="divide-y divide-black/5">
+            {r.ultimos.map((n) => (
+              <li key={n.id} className="grid grid-cols-[1fr_auto] items-center gap-3 py-2">
+                <button type="button" onClick={() => ir(`/t/${n.slug}/panel`)} className="min-w-0 text-left">
+                  <span className="block break-words text-base font-semibold leading-tight">{n.nombre}</span>
+                  <span className="block text-sm leading-tight text-tinta/60">{n.plan}{n.publicada ? ' · publicado' : ' · sin publicar'}{n.gratis_hasta ? ' · regalo' : ''}</span>
+                </button>
+                <span className="text-sm text-tinta/60">{fechaCorta(n.creado_en)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function Inicio() {
   const [negocios, setNegocios] = useState(null)
   const [error, setError] = useState('')
   const [admin, setAdmin] = useState(false)
   const [pendientes, setPendientes] = useState(0)
+  const [resumen, setResumen] = useState(null)
 
   useEffect(() => {
     supabase.rpc('mis_negocios').then(({ data, error }) => {
@@ -20,6 +67,7 @@ export default function Inicio() {
       if (data !== true) return
       setAdmin(true)
       supabase.rpc('listar_solicitudes_negocio', { p_estado: 'pendiente' }).then(({ data: l }) => setPendientes(Array.isArray(l) ? l.length : 0))
+      supabase.rpc('resumen_plataforma').then(({ data: r }) => { if (r && typeof r === 'object') setResumen(r) })
     })
   }, [])
 
@@ -35,6 +83,7 @@ export default function Inicio() {
           <h2 className="text-2xl font-bold leading-tight">Administración de la plataforma</h2>
           <p className="text-base leading-snug text-tinta/70">Tus tiendas están abajo. Las demás tiendas las puedes ver, solo para consultar.</p>
           <Btn onClick={() => ir('/solicitudes')}>Solicitudes de negocios{pendientes > 0 ? ` (${pendientes} por revisar)` : ''}</Btn>
+          {resumen && <ResumenAdmin r={resumen} />}
         </section>
       )}
       {error && <Aviso tipo="error">{error}</Aviso>}

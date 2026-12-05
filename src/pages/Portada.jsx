@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { ir } from '../lib/ruta'
-import { TIPOS_NEGOCIO, precioTexto, promoTexto } from '../lib/solicitud'
+import { TIPOS_NEGOCIO, precioTexto, ofertaTexto } from '../lib/solicitud'
 import { urlFoto } from '../cibus/lib/fotos'
 import { Logo } from '../tienda/ui'
 import PieMatriz from '../tienda/PieMatriz'
@@ -25,7 +25,7 @@ const PASOS = [
   ['3', 'Vende por WhatsApp y en línea', 'Tus clientes piden desde el celular, pagan por Nequi, Llave o Daviplata y tú los atiendes desde tu panel.'],
 ]
 const PREGUNTAS = [
-  ['¿Cuánto cuesta?', 'Los primeros 100 negocios tienen 2 meses gratis y después el plan Gestión cuesta $39.900 al mes; ese precio se mantiene mientras sigas con nosotros. También hay una vitrina gratis para probar, con tu catálogo y pedidos por WhatsApp.'],
+  ['¿Cuánto cuesta?', 'Los primeros 100 negocios tienen 2 meses gratis y después el plan Gestión cuesta $39.900 al mes; ese precio se mantiene mientras sigas con nosotros. Los negocios que lleguen después pagarán $59.900 al mes. También hay una vitrina gratis para probar, con tu catálogo y pedidos por WhatsApp.'],
   ['¿Cobran comisión por cada venta?', 'No. Pagas solo tu plan mensual. Los pagos por Nequi, Llave o Daviplata llegan directo a tu número.'],
   ['¿Necesito saber de computadores?', 'No. Te ayudamos a cargar tus productos y todo está pensado para usarse desde el celular, con letra y botones grandes.'],
   ['¿Cómo recibo el dinero de mis clientes?', 'El cliente paga a tu Nequi, Llave o Daviplata, o en efectivo al recibir. Te avisa en la app y tú confirmas cuando el dinero te llega.'],
@@ -184,15 +184,25 @@ export default function Portada() {
 
       {/* Plan */}
       {planes.some((p) => p.clave === 'gestion') && (() => {
-        const g = planes.find((p) => p.clave === 'gestion'), pr = precioTexto(g), promo = promoTexto(g), c = planes.find((p) => p.clave === 'completo'), v = planes.find((p) => p.clave === 'vitrina')
+        const g = planes.find((p) => p.clave === 'gestion'), pr = precioTexto(g), o = ofertaTexto(g), c = planes.find((p) => p.clave === 'completo'), v = planes.find((p) => p.clave === 'vitrina')
         return (
           <Seccion id="planes" titulo="Un plan sencillo y claro" sub="Todo lo que tu negocio necesita para vender en línea y llevar su control, por menos de lo que cuesta un almuerzo al día.">
             <div className="mx-auto max-w-xl rounded-3xl border-2 border-champagne bg-white p-6 shadow-sm">
               <span className="inline-block rounded-full bg-champagne px-3 py-0.5 text-sm font-bold text-negro">Recomendado</span>
               <h3 className="mt-2 text-3xl font-bold leading-tight">{g.nombre}</h3>
-              {promo && <p className="mt-2 rounded-xl bg-esmeralda/10 px-3 py-2 text-base font-bold leading-snug text-esmeralda">🎁 {promo.titulo} para los primeros {promo.cupos} negocios · {promo.detalle}</p>}
-              <p className="mt-1 text-4xl font-bold text-oro-oscuro">{pr.principal}</p>
-              {pr.detalle && <p className="text-base leading-snug text-tinta/60">{pr.detalle}</p>}
+              {o.gratis ? (
+                <>
+                  <p className="mt-2 text-4xl font-bold leading-tight text-esmeralda">🎁 {o.gratis}</p>
+                  <p className="mt-1 text-xl font-semibold leading-snug text-tinta/80">{o.principal}</p>
+                  {o.detalle && <p className="mt-1 text-base leading-snug text-tinta/60">{o.detalle}</p>}
+                  <p className="mt-3 inline-block rounded-full bg-esmeralda/10 px-3 py-1 text-sm font-semibold text-esmeralda">Para los primeros negocios · {o.etiqueta}</p>
+                </>
+              ) : (
+                <>
+                  <p className="mt-1 text-4xl font-bold text-oro-oscuro">{pr.principal}</p>
+                  {pr.detalle && <p className="text-base leading-snug text-tinta/60">{pr.detalle}</p>}
+                </>
+              )}
               <ul className="mt-4 grid gap-2 text-base leading-snug">
                 {['Tu tienda en línea con catálogo y pedidos', 'Domicilios con mapa y pagos Nequi, Llave y Daviplata', 'Caja, inventario, fiados, compras y reportes', 'Escáner de código de barras con el celular', g.max_productos ? `Hasta ${g.max_productos.toLocaleString('es-CO')} productos` : 'Productos sin límite'].map((t) => (
                   <li key={t} className="grid grid-cols-[auto_1fr] gap-2"><span className="font-bold text-esmeralda" aria-hidden="true">✓</span><span>{t}</span></li>
@@ -268,7 +278,12 @@ export default function Portada() {
             </details>
           ))}
         </div>
-        <p className="mt-5 text-base text-tinta/70">¿Otra duda? Escríbenos por <a className="font-semibold underline" href={enlaceWhatsApp('Hola, tengo una pregunta sobre Matriz')}>WhatsApp {WHATSAPP_BONITO}</a>.</p>
+        <div className="mt-8 flex flex-col items-center gap-3 text-center">
+          <p className="text-xl font-bold leading-snug">¿Otra duda?</p>
+          <a href={enlaceWhatsApp('Hola, tengo una pregunta sobre Matriz')} target="_blank" rel="noopener noreferrer"
+            className="inline-flex min-h-[56px] w-full max-w-sm items-center justify-center rounded-2xl bg-[#128C4A] px-6 text-lg font-semibold text-white no-underline">Escríbenos por WhatsApp</a>
+          <p className="text-base text-tinta/60">{WHATSAPP_BONITO}</p>
+        </div>
       </Seccion>
 
       {/* Publicidad y cierre */}

@@ -2026,6 +2026,19 @@ await q(`update catalogo_base set en_portada=false, eliminado_en=null where id=$
   pruebas++; if (q0.rows[0].n === 0) console.log('✓ el celular quedó borrado'); else { fallas++; console.log('✗ el celular no se borró') }
 }
 
+// ---------- 67: resumen para el administrador de la plataforma ----------
+{
+  const sql67 = fs.readFileSync(path.join(sqlDir, '67-resumen-plataforma.sql'), 'utf8')
+  await db.exec(sql67.split('-- ---------- VERIFICACIÓN')[0])
+  await db.exec(sql67.split('-- ---------- VERIFICACIÓN')[0])      // idempotente
+  for (const f of (await q(sql67.split(/-- -+ VERIFICACIÓN[^\n]*\n/)[1])).rows) { pruebas++; if (f.ok) console.log('✓', f.chequeo); else { fallas++; console.log('✗', f.chequeo) } }
+  await falla('un dueño de tienda no ve el resumen de la plataforma', 'duenoA', () => q(`select resumen_plataforma()`), 'administrador')
+  await falla('el soporte no ve el resumen', 'soporte', () => q(`select resumen_plataforma()`), 'administrador')
+  await falla('anónimo no ve el resumen', 'anon', () => q(`select resumen_plataforma()`), 'permission denied')
+  await ok('el administrador ve cuántos negocios hay, la promo y los últimos que entraron', 'adminCat', () => q(`select resumen_plataforma() r`),
+    r => { const x = r.rows[0].r; return x.negocios >= 2 && x.publicados >= 0 && x.solicitudes_pendientes >= 1 && x.promo.cupos === 2 && x.promo.usados >= 1 && x.ultimos.length > 0 && x.ultimos.length <= 8 && !!x.ultimos[0].nombre && !!x.ultimos[0].slug })
+}
+
 console.log('\n--- Verificación automática de la base ---')
 const ver = await como('sistema', () => q(`select * from verificar_aislamiento()`))
 for (const f of ver.rows) { pruebas++; if (f.ok) console.log('✓', f.chequeo); else { fallas++; console.log('✗', f.chequeo, '→', f.detalle) } }
