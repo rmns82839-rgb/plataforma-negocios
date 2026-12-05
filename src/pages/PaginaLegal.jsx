@@ -129,7 +129,7 @@ export default function PaginaLegal({ tipo }) {
         </div>
       </main>
       <PieMatriz />
-      <BotonWhatsApp />
+      <BotonWhatsApp etiqueta="¿Quieres registrar tu negocio? Escríbenos" texto="Hola, quiero registrar mi negocio en Matriz" />
       <BarraInferior />
     </div>
   )

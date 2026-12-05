@@ -7,6 +7,7 @@ import { Btn, Aviso, Campo, clsInput, PiePlataforma } from '../tienda/ui'
 import MarcaMatriz from '../tienda/MarcaMatriz'
 import Login from './Login'
 import { Cargando } from './Piezas'
+import AvisosAdmin from './AvisosAdmin'
 import { NOMBRE_TIPO, slugSugerido, slugValido, enlaceAviso, soloCelular } from '../lib/solicitud'
 
 const ESTADOS = [['pendiente', 'Pendientes'], ['aprobada', 'Aprobadas'], ['rechazada', 'Rechazadas'], ['publicar', 'Por publicar']]
@@ -203,6 +204,7 @@ export default function Solicitudes() {
     <main className="mx-auto w-full max-w-3xl px-4 py-8 text-lg">
       <div className="mb-6"><MarcaMatriz tamano={56} /></div>
       <h1 className="mb-4 break-words text-3xl font-bold leading-tight">Solicitudes de negocios</h1>
+      <AvisosAdmin />
       <div role="tablist" className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {ESTADOS.map(([k, t]) => (
           <button key={k} role="tab" aria-selected={estado === k} onClick={() => setEstado(k)}

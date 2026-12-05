@@ -6,6 +6,7 @@ import { ir } from '../lib/ruta'
 import { Btn, Aviso, Campo, clsInput, BarraFija, PiePlataforma } from '../tienda/ui'
 import MarcaMatriz from '../tienda/MarcaMatriz'
 import SelectorCiudad from '../tienda/SelectorCiudad'
+import { avisarNuevaSolicitud } from '../lib/avisosAdmin'
 import { TIPOS_NEGOCIO, validarSolicitud, precioTexto, promoTexto, soloCelular } from '../lib/solicitud'
 import { leerRegistro, guardarRegistro, borrarRegistro } from '../lib/borradorRegistro'
 
@@ -106,6 +107,7 @@ export default function Registro() {
     setEnviando(false)
     if (e) { setError(e.message || 'No pudimos enviar la solicitud. Intenta de nuevo.'); return }
     borrarRegistro(); setListo({ repetida: Boolean(data?.repetida) })
+    if (!data?.repetida) avisarNuevaSolicitud(data?.id)           // le llega el aviso al administrador (no estorba si falla)
   }
 
   if (listo) {

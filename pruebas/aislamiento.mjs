@@ -1991,6 +1991,41 @@ await q(`update catalogo_base set en_portada=false, eliminado_en=null where id=$
   await ok('apagada, planes_publicos no muestra promo', 'anon', () => q(`select planes_publicos() p`), r => r.rows[0].p.every(x => x.promo === null))
 }
 
+// ---------- 66: aviso al administrador cuando entra una solicitud de registro ----------
+{
+  const sql66 = fs.readFileSync(path.join(sqlDir, '66-aviso-solicitudes-admin.sql'), 'utf8')
+  await db.exec(sql66.split('-- ---------- VERIFICACIÓN')[0])
+  await db.exec(sql66.split('-- ---------- VERIFICACIÓN')[0])      // idempotente
+  for (const f of (await q(sql66.split(/-- -+ VERIFICACIÓN[^\n]*\n/)[1])).rows) { pruebas++; if (f.ok) console.log('✓', f.chequeo); else { fallas++; console.log('✗', f.chequeo) } }
+  const dat = JSON.stringify({ nombre_negocio: 'Abarrotes La 8', tipo: 'tienda', ciudad: 'Barranquilla', nombre_contacto: 'Rosa Pérez', email: 'rosa66@correo.com', telefono: '3001234566', plan: 'gestion', mensaje: '', acepta_datos: true })
+  let SOL
+  await ok('la solicitud devuelve su id (y sigue aceptando tipos nuevos)', 'anon', async () => { const r = await q(`select enviar_solicitud_negocio($1::jsonb) r`, [dat]); SOL = r.rows[0].r.id; return r }, r => r.rows[0].r.ok === true && !!r.rows[0].r.id)
+  await ok('una solicitud repetida no devuelve id nuevo (no duplica el aviso)', 'anon', () => q(`select enviar_solicitud_negocio($1::jsonb) r`, [dat]), r => r.rows[0].r.repetida === true && !r.rows[0].r.id)
+  await falla('un dueño de tienda no activa avisos de administrador', 'duenoA', () => q(`select guardar_suscripcion_admin('https://push.ejemplo/a','p','a')`), 'administrador')
+  await falla('el soporte de solo lectura no los activa', 'soporte', () => q(`select guardar_suscripcion_admin('https://push.ejemplo/a','p','a')`), 'administrador')
+  await falla('anónimo no los activa', 'anon', () => q(`select guardar_suscripcion_admin('https://push.ejemplo/a','p','a')`), 'permission denied')
+  await falla('suscripción no válida (http plano)', 'adminCat', () => q(`select guardar_suscripcion_admin('http://push.ejemplo/a','p','a')`), 'no válida')
+  await ok('el administrador activa su celular', 'adminCat', () => q(`select guardar_suscripcion_admin('https://push.ejemplo/a','p256','aut')`), () => true)
+  await ok('activar dos veces el mismo aparato no lo duplica', 'adminCat', () => q(`select guardar_suscripcion_admin('https://push.ejemplo/a','p256','aut')`), () => true)
+  const dup = await como('sistema', () => q(`select count(*)::int n from suscripciones_admin`))
+  pruebas++; if (dup.rows[0].n === 1) console.log('✓ sigue habiendo un solo aparato'); else { fallas++; console.log('✗ aparato duplicado:', dup.rows[0].n) }
+  await falla('nadie lee la tabla de aparatos del administrador', 'duenoA', () => q(`select * from suscripciones_admin`), 'permission denied')
+  await falla('anónimo no llama al aviso del servidor', 'anon', () => q(`select reclamar_aviso_solicitud($1)`, [SOL]), 'permission denied')
+  await falla('un usuario con sesión tampoco', 'adminCat', () => q(`select reclamar_aviso_solicitud($1)`, [SOL]), 'permission denied')
+  const info = await como('sistema', () => q(`select reclamar_aviso_solicitud($1) r`, [SOL]))
+  pruebas++; if (info.rows[0].r?.nombre_negocio === 'Abarrotes La 8' && info.rows[0].r.suscripciones.length === 1) console.log('✓ el servidor reclama el aviso: trae el negocio y el celular del administrador'); else { fallas++; console.log('✗ reclamar aviso →', JSON.stringify(info.rows[0])) }
+  const otra = await como('sistema', () => q(`select reclamar_aviso_solicitud($1) r`, [SOL]))
+  pruebas++; if (otra.rows[0].r === null) console.log('✓ la segunda vez no avisa (una sola vez por solicitud)'); else { fallas++; console.log('✗ avisó dos veces') }
+  const vieja = (await como('sistema', () => q(`insert into solicitudes_negocio (nombre_negocio, tipo, ciudad, nombre_contacto, email, telefono, plan, acepta_datos_en, creado_en) values ('Vieja','tienda','Cali','Ana Gómez','vieja@correo.com','3001110000','gestion', now(), now() - interval '1 hour') returning id`))).rows[0].id
+  const rv = await como('sistema', () => q(`select reclamar_aviso_solicitud($1) r`, [vieja]))
+  pruebas++; if (rv.rows[0].r === null) console.log('✓ una solicitud de hace más de 10 minutos no dispara aviso'); else { fallas++; console.log('✗ avisó una solicitud vieja') }
+  const nada = await como('sistema', () => q(`select reclamar_aviso_solicitud(gen_random_uuid()) r`))
+  pruebas++; if (nada.rows[0].r === null) console.log('✓ una solicitud inexistente no dispara aviso'); else { fallas++; console.log('✗ avisó una solicitud inexistente') }
+  await ok('el administrador quita su celular', 'adminCat', async () => { await q(`select borrar_suscripcion_admin('https://push.ejemplo/a')`); return q(`select 1`) }, () => true)
+  const q0 = await como('sistema', () => q(`select count(*)::int n from suscripciones_admin`))
+  pruebas++; if (q0.rows[0].n === 0) console.log('✓ el celular quedó borrado'); else { fallas++; console.log('✗ el celular no se borró') }
+}
+
 console.log('\n--- Verificación automática de la base ---')
 const ver = await como('sistema', () => q(`select * from verificar_aislamiento()`))
 for (const f of ver.rows) { pruebas++; if (f.ok) console.log('✓', f.chequeo); else { fallas++; console.log('✗', f.chequeo, '→', f.detalle) } }

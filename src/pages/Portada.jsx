@@ -288,7 +288,7 @@ export default function Portada() {
         </div>
       </section>
       <PieMatriz />
-      <BotonWhatsApp />
+      <BotonWhatsApp etiqueta="¿Quieres registrar tu negocio? Escríbenos" texto="Hola, quiero registrar mi negocio en Matriz" />
       <BarraInferior activa="/" />
     </div>
   )

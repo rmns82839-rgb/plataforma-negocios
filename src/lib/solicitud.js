@@ -70,7 +70,8 @@ export function promoTexto(p) {
   const gratis = meses === 1 ? '1 mes gratis' : `${meses} meses gratis`
   return {
     titulo: gratis,
-    detalle: restantes === 1 ? '¡Queda el último cupo!' : `Quedan ${restantes} de ${cupos} cupos`,
+    // sin números exactos: «Cupos limitados» mientras hay muchos, «Quedan pocos» cuando de verdad quedan pocos
+    detalle: restantes === 1 ? '¡Queda el último cupo!' : restantes <= 10 ? '¡Últimos cupos!' : restantes <= 30 ? 'Quedan pocos cupos' : 'Cupos limitados',
     restantes, cupos, meses,
   }
 }
