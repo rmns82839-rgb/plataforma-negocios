@@ -42,7 +42,7 @@ function TarjetaPlan({ p, activo, onClick, recomendado = false }) {
       <span className="mt-3 block">
         {o.gratis ? (
           <>
-            <span className="block text-2xl font-bold leading-tight text-esmeralda">🎁 {o.gratis}</span>
+            <span className="block whitespace-nowrap text-2xl font-bold leading-tight text-esmeralda">🎁 {o.gratis}</span>
             <span className="mt-0.5 block text-lg font-semibold leading-snug text-tinta/80">{o.principal}</span>
             {o.detalle && <span className="block text-base leading-snug text-tinta/60">{o.detalle}</span>}
             <span className="mt-2 inline-block rounded-full bg-esmeralda/10 px-3 py-0.5 text-sm font-semibold text-esmeralda">{o.etiqueta}</span>

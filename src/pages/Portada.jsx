@@ -192,10 +192,10 @@ export default function Portada() {
               <h3 className="mt-2 text-3xl font-bold leading-tight">{g.nombre}</h3>
               {o.gratis ? (
                 <>
-                  <p className="mt-2 text-4xl font-bold leading-tight text-esmeralda">🎁 {o.gratis}</p>
+                  <p className="mt-2 whitespace-nowrap text-[clamp(1.6rem,8vw,2.25rem)] font-bold leading-tight text-esmeralda">🎁 {o.gratis}</p>
                   <p className="mt-1 text-xl font-semibold leading-snug text-tinta/80">{o.principal}</p>
                   {o.detalle && <p className="mt-1 text-base leading-snug text-tinta/60">{o.detalle}</p>}
-                  <p className="mt-3 inline-block rounded-full bg-esmeralda/10 px-3 py-1 text-sm font-semibold text-esmeralda">Para los primeros negocios · {o.etiqueta}</p>
+                  <p className="mt-3 inline-block rounded-full bg-esmeralda/10 px-3 py-1 text-sm font-semibold text-esmeralda">{o.etiqueta}</p>
                 </>
               ) : (
                 <>
@@ -281,8 +281,10 @@ export default function Portada() {
         <div className="mt-8 flex flex-col items-center gap-3 text-center">
           <p className="text-xl font-bold leading-snug">¿Otra duda?</p>
           <a href={enlaceWhatsApp('Hola, tengo una pregunta sobre Matriz')} target="_blank" rel="noopener noreferrer"
-            className="inline-flex min-h-[56px] w-full max-w-sm items-center justify-center rounded-2xl bg-[#128C4A] px-6 text-lg font-semibold text-white no-underline">Escríbenos por WhatsApp</a>
-          <p className="text-base text-tinta/60">{WHATSAPP_BONITO}</p>
+            className="flex min-h-[64px] w-full max-w-sm flex-col items-center justify-center rounded-2xl bg-[#128C4A] px-6 py-2 text-center text-white no-underline">
+            <span className="text-lg font-semibold leading-tight">Escríbenos por WhatsApp</span>
+            <span className="text-base leading-tight text-white/85">{WHATSAPP_BONITO}</span>
+          </a>
         </div>
       </Seccion>
 
