@@ -55,7 +55,7 @@ export function precioTexto(p) {
     const meses = Number(p.meses_fundador ?? 0)
     return {
       principal: `${dinero(fundador)}/mes`,
-      detalle: meses > 0 ? `Precio de lanzamiento los primeros ${meses} meses; después ${dinero(mensual)}/mes` : 'Precio de fundador: se mantiene mientras sigas con nosotros.',
+      detalle: meses > 0 ? `Precio de lanzamiento los primeros ${meses} meses; después ${dinero(mensual)}/mes` : 'Precio de fundador: no sube mientras sigas con nosotros.',
     }
   }
   return { principal: `${dinero(mensual)}/mes`, detalle: '' }
@@ -67,7 +67,7 @@ export function ofertaTexto(p) {
   if (!promo) return { gratis: null, principal: pr.principal, detalle: pr.detalle, etiqueta: null }
   const mensual = Number(p?.precio_mensual ?? 0), fund = p?.precio_fundador == null ? null : Number(p.precio_fundador)
   const despues = fund != null && fund < mensual ? fund : mensual
-  return { gratis: promo.titulo, principal: `Luego ${dinero(despues)}/mes`, detalle: pr.detalle, etiqueta: promo.detalle }
+  return { gratis: promo.titulo, principal: fund != null && fund < mensual && Number(p?.meses_fundador ?? 0) === 0 ? `Después, ${dinero(despues)}/mes fijos` : `Después, ${dinero(despues)}/mes`, detalle: pr.detalle, etiqueta: promo.detalle }
 }
 
 /** La promoción de lanzamiento de un plan: { titulo, detalle } o null si no hay (apagada, plan gratis o sin cupos). */
