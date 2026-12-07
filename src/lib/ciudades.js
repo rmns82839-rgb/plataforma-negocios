@@ -17,7 +17,7 @@ export const CUNDINAMARCA = [
   'Villapinzón', 'Villeta', 'Zipacón', 'Zipaquirá',
 ]
 export const GRUPOS_CIUDADES = [
-  { grupo: 'Bogotá D.C. (localidades)', ciudades: ['Bogotá', ...LOCALIDADES_BOGOTA] },
+  { grupo: 'Bogotá D.C.', ciudades: ['Bogotá', ...LOCALIDADES_BOGOTA] },
   { grupo: 'Cundinamarca', ciudades: CUNDINAMARCA },
   { grupo: 'Atlántico', ciudades: ATLANTICO },
 ]
