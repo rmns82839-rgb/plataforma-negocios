@@ -15,6 +15,7 @@ import PedidoDetalle from './PedidoDetalle'
 import ItemsConFoto from './ItemsConFoto'
 import { imagenesDeProductos } from '../lib/imagenesProductos'
 import { marcarEnCaja, lineaDePedido, etapaProceso, claseEtapa, resumenProceso } from '../lib/pedidosCaja'
+import { hayCupo, ventaEnEspera, totalAproximado } from '../lib/reversaCaja'
 import AsignarDomiciliario from './AsignarDomiciliario'
 import { ESTADO_PAGO, textoMedio, confirmarPago } from '../lib/pagoDigital'
 
@@ -48,6 +49,8 @@ export default function PedidosTienda({ onCobrar }) {
   const [error, setError] = useState('')
   const [proceso, setProceso] = useState([])          // pedidos que ya salieron de «Pendientes»: en caja, preparando, en camino…
   const [verProceso, setVerProceso] = useState(false)
+  const [avisoCaja, setAvisoCaja] = useState(null)      // aviso fijo en pantalla: { titulo, texto }
+  const avisarCaja = (titulo, texto) => { setAvisoCaja({ titulo, texto }); setTimeout(() => setAvisoCaja(null), 12000) }
   const [recibiendo, setRecibiendo] = usePersistido('pedidostienda:recibiendo', null, true, TREINTA_MIN)   // id del pedido con el detalle abierto
 
   const cargar = useCallback(async () => {
@@ -91,11 +94,24 @@ export default function PedidosTienda({ onCobrar }) {
 
   // Pasa el pedido a la Caja: productos, cliente y domicilio ya cargados; solo falta elegir la forma de pago
   const cobrarEnCaja = async (p, costoElegido) => {
+    try { await cobrarEnCajaBase(p, costoElegido) }
+    catch (e) { avisarCaja('No se pudo pasar a la Caja', `El pedido N.\u00BA ${p.numero} no se pudo abrir en la Caja (${e?.message ?? 'error desconocido'}). Revisa tu internet y vuelve a intentar.`) }
+  }
+  const cobrarEnCajaBase = async (p, costoElegido) => {
     setRecibiendo(null)
     const g = leerBorrador(CLAVE_CAJA, DOCE_HORAS)
-    if ((g?.lineas ?? []).length > 0) return setError('En Caja hay una venta sin terminar. Termínala o ponla en espera y vuelve a intentar.')
+    if ((g?.lineas ?? []).length > 0) {
+      // En vez de bloquear: la venta que estaba en la Caja pasa a "en espera" y este pedido se abre aparte
+      if (!hayCupo(g, leerBorrador('borrador-caja-espera', DOCE_HORAS))) return avisarCaja('No se pudo pasar a la Caja', `Hay 6 ventas abiertas en la Caja. Termina o descarta una y vuelve a pasar el pedido N.\u00BA ${p.numero}.`)
+      let precios = new Map()
+      try {
+        const { data: ps } = await supabase.from('productos').select('id, precio_venta').in('id', g.lineas.map(l => l.id))
+        precios = new Map((ps ?? []).map(x => [x.id, Number(x.precio_venta)]))
+      } catch { /* sin precios: el total se recalcula al retomar la venta */ }
+      guardarBorrador('borrador-caja-espera', ventaEnEspera(g, leerBorrador('borrador-caja-espera', DOCE_HORAS), totalAproximado(g.lineas, precios), crypto.randomUUID()))
+    }
     const lineas = (p.pedido_tienda_items ?? []).filter(it => it.producto_id).map(it => ({ id: it.producto_id, cantidad: Number(it.cantidad) }))
-    if (lineas.length === 0) return setError('Este pedido no tiene productos para cobrar.')
+    if (lineas.length === 0) return avisarCaja('No se pudo pasar a la Caja', `El pedido N.\u00BA ${p.numero} no trae productos del inventario (se borraron o cambiaron). Cobralo con Registrar venta o cancelalo.`)
     const domicilio = p.entrega !== 'recoger' && String(p.direccion ?? '').trim().length >= 5
     guardarBorrador(CLAVE_CAJA, {
       lineas, clienteId: p.cliente_id ?? '', descuentoTxt: '',
@@ -157,6 +173,13 @@ export default function PedidosTienda({ onCobrar }) {
               ))}
             </ul>
           )}
+        </div>
+      )}
+      {avisoCaja && (
+        <div role="alert" className="fixed inset-x-4 bottom-24 z-[90] mx-auto max-w-md grid gap-3 rounded-2xl bg-red-50 p-4 text-red-800 shadow-lg ring-1 ring-red-200">
+          <p className="text-base font-bold break-words">{avisoCaja.titulo}</p>
+          <p className="text-sm break-words">{avisoCaja.texto}</p>
+          <button onClick={() => setAvisoCaja(null)} className="h-11 rounded-xl bg-red-700 text-white text-sm font-semibold active:bg-red-800">Entendido</button>
         </div>
       )}
       {cargando ? <p className="text-center text-sm text-slate-400 py-8">Cargando…</p>
