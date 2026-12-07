@@ -1,5 +1,6 @@
 // Panel de cobro: descuento general, cliente, forma(s) de pago, efectivo/cambio y botón Cobrar.
 import { useEffect, useState } from 'react'
+import { aplicarClienteADomicilio, prellenarDomicilio, difiereDelCliente } from '../lib/cajaDomicilio'
 import { dinero, aNumero } from '../lib/formato'
 import { claseInput } from '../lib/estilos'
 import { hoyTexto } from '../lib/periodo'
@@ -118,7 +119,7 @@ export default function CajaPago({ c }) {
         <div className="rounded-2xl bg-slate-50 p-3 space-y-2">
           <div className="grid grid-cols-2 gap-2">
             {[[false, 'Sin domicilio'], [true, 'Con domicilio']].map(([v, t]) => (
-              <button key={t} onClick={() => setDom(d => ({ ...d, on: v }))}
+              <button key={t} onClick={() => setDom(d => (v ? { ...prellenarDomicilio(d, cliente), on: true } : { ...d, on: false }))}
                 className={`h-11 rounded-xl text-sm font-medium ${dom.on === v ? 'bg-negro text-champagne' : 'bg-white text-slate-600 ring-1 ring-slate-200'}`}>
                 {t}
               </button>
@@ -126,18 +127,58 @@ export default function CajaPago({ c }) {
           </div>
           {dom.on && (
             <>
-              <input value={dom.direccion} onChange={e => setDom(d => ({ ...d, direccion: e.target.value }))}
-                     placeholder="Dirección de entrega" className={claseInput} />
+              {/* Cliente: se busca por nombre, cédula o celular y su dirección y teléfono pasan solos */}
+              <p className="text-sm font-semibold text-slate-700">Cliente</p>
+              {cliente ? (
+                <div className="grid grid-cols-[1fr_auto] items-center gap-2 rounded-xl bg-white p-3 ring-1 ring-slate-200">
+                  <div className="min-w-0">
+                    <p className="break-words text-base font-semibold leading-tight">{cliente.nombre}</p>
+                    <p className="break-words text-sm leading-snug text-slate-500">{[cliente.telefono, cliente.direccion].filter(Boolean).join(' · ') || 'Sin teléfono ni dirección guardados'}</p>
+                  </div>
+                  <button onClick={quitarCliente} aria-label="Quitar cliente" className="h-10 w-10 rounded-full bg-slate-200 text-slate-500">✕</button>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <div className="grid grid-cols-[1fr_auto] gap-2">
+                    <input value={buscaCliente} onChange={e => setBuscaCliente(e.target.value)}
+                           placeholder="Buscar cliente por nombre, cédula o celular" className={claseInput} />
+                    <button onClick={() => setNuevoCliente(true)} aria-label="Crear cliente" className="h-12 w-12 rounded-xl bg-white text-xl text-marca ring-1 ring-slate-200">+</button>
+                  </div>
+                  {coincidencias.length > 0 && (
+                    <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+                      {coincidencias.map(x => (
+                        <button key={x.id} onClick={() => elegirCliente(x)}
+                          className="grid min-h-12 w-full grid-cols-[1fr_auto] items-center gap-3 px-4 py-2 text-left active:bg-slate-50">
+                          <span className="block min-w-0">
+                            <span className="block break-words text-base leading-tight">{x.nombre}</span>
+                            <span className="block break-words text-sm leading-snug text-slate-500">{[x.telefono, x.direccion].filter(Boolean).join(' · ') || 'Sin datos de entrega'}</span>
+                          </span>
+                          <span className="text-sm text-slate-500">{Number(x.saldo) > 0 ? `debe ${dinero(x.saldo)}` : ''}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {qCliente && coincidencias.length === 0 && <p className="px-1 text-sm text-slate-500">Sin coincidencias. Toca + para crear el cliente.</p>}
+                </div>
+              )}
+              <label className="block space-y-1">
+                <span className="text-sm font-semibold text-slate-700">Dirección de entrega</span>
+                <input value={dom.direccion} onChange={e => setDom(d => ({ ...d, direccion: e.target.value }))} placeholder="Calle, número, barrio" className={claseInput} />
+              </label>
               <div className="grid grid-cols-2 gap-2">
-                <input value={dom.telefono} onChange={e => setDom(d => ({ ...d, telefono: e.target.value }))}
-                       inputMode="tel" placeholder="Teléfono" className={claseInput} />
-                <input value={dom.costoTxt} onChange={e => setDom(d => ({ ...d, costoTxt: e.target.value }))}
-                       inputMode="numeric" placeholder="Valor del domicilio" className={claseInput} />
+                <label className="block space-y-1">
+                  <span className="block text-sm font-semibold leading-tight text-slate-700">Teléfono</span>
+                  <input value={dom.telefono} onChange={e => setDom(d => ({ ...d, telefono: e.target.value }))} inputMode="tel" placeholder="Celular" className={claseInput} />
+                </label>
+                <label className="block space-y-1">
+                  <span className="block text-sm font-semibold leading-tight text-slate-700">Valor del domicilio</span>
+                  <input value={dom.costoTxt} onChange={e => setDom(d => ({ ...d, costoTxt: e.target.value }))} inputMode="numeric" placeholder="$" className={claseInput} />
+                </label>
               </div>
-              {cliente && (cliente.direccion || cliente.telefono) && (
-                <button onClick={() => setDom(d => ({ ...d, direccion: cliente.direccion ?? d.direccion, telefono: cliente.telefono ?? d.telefono }))}
-                  className="w-full h-10 rounded-xl bg-white ring-1 ring-slate-200 text-xs font-medium text-slate-600 active:bg-slate-100">
-                  Usar los datos de {cliente.nombre}
+              {difiereDelCliente(dom, cliente) && (
+                <button onClick={() => setDom(d => aplicarClienteADomicilio(d, cliente))}
+                  className="min-h-10 w-full rounded-xl bg-white px-3 text-sm font-medium leading-tight text-slate-600 ring-1 ring-slate-200 active:bg-slate-100">
+                  Volver a los datos de {cliente.nombre}
                 </button>
               )}
             </>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { aplicarClienteADomicilio } from '../lib/cajaDomicilio'
 import { usePersistido, borrarBorradores, TREINTA_MIN } from '../lib/usePersistido'
 import { supabase } from '../lib/supabase'
 import { dinero, aNumero, aCantidad } from '../lib/formato'
@@ -150,6 +151,7 @@ export default function Caja() {
   const elegirCliente = (c) => {
     setClienteId(c.id); setBuscaCliente('')
     setFechaLimite(Number(c.dias_credito) > 0 ? sumarDias(Number(c.dias_credito)) : '')
+    setDom(d => (d.on ? aplicarClienteADomicilio(d, c) : d))        // con domicilio activo, la dirección y el teléfono del cliente pasan solos
   }
   const quitarCliente = () => { setClienteId(''); setBuscaCliente(''); setFechaLimite(''); if (tipoDe(metodo) === 'prepago') setMetodo('efectivo') }
   const qCliente = buscaCliente.trim().toLowerCase()
