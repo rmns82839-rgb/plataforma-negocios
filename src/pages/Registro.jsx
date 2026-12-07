@@ -10,6 +10,9 @@ import { avisarNuevaSolicitud } from '../lib/avisosAdmin'
 import { TIPOS_NEGOCIO, validarSolicitud, ofertaTexto, soloCelular } from '../lib/solicitud'
 import { leerRegistro, guardarRegistro, borrarRegistro } from '../lib/borradorRegistro'
 
+// Una línea para el resumen: «Gestión · 2 meses gratis, después $39.900/mes fijos»
+function resumenPlan(p) { const o = ofertaTexto(p); return `${p.nombre} · ${o.gratis ? `${o.gratis}. ${o.principal}` : o.principal}` }
+
 const PASOS = ['tipo', 'datos', 'revisar']
 const TITULO = { tipo: '¿Qué vendes?', plan: 'Elige tu plan', datos: 'Cuéntanos de tu negocio', revisar: 'Tu plan y envío' }
 
@@ -195,7 +198,7 @@ export default function Registro() {
           <dl className="space-y-3 rounded-2xl border-2 border-black/5 bg-white p-4">
             {[
               ['Vendes', TIPOS_NEGOCIO.find((t) => t.clave === f.tipo)?.nombre],
-              ['Plan', planElegido ? `${planElegido.nombre} · ${precioTexto(planElegido).principal}` : f.plan],
+              ['Plan', planElegido ? resumenPlan(planElegido) : f.plan],
               ['Negocio', f.nombre_negocio], ['Ciudad', f.ciudad], ['Tu nombre', f.nombre_contacto],
               ['Celular', soloCelular(f.telefono)], ['Correo', f.email], ...(f.mensaje ? [['Mensaje', f.mensaje]] : []),
             ].map(([k, v]) => (
