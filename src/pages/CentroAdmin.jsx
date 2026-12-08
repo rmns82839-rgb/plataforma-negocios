@@ -217,7 +217,10 @@ export default function CentroAdmin() {
       {ventana && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="titulo-aviso">
           <div className="w-full max-w-md space-y-4 rounded-3xl bg-white p-6 text-center shadow-2xl">
-            <p className="text-6xl leading-none" aria-hidden="true">{TIPOS_AVISO[ventana.tipo]?.icono || '🔔'}</p>
+            <div className="relative mx-auto h-20 w-20" aria-hidden="true">
+              <img src="/isotipo-oro.png" alt="" className="h-20 w-20 object-contain" />
+              <span className="absolute -bottom-2 -right-3 text-3xl leading-none">{TIPOS_AVISO[ventana.tipo]?.icono || '🔔'}</span>
+            </div>
             <h2 id="titulo-aviso" className="break-words text-2xl font-bold leading-tight">{ventana.titulo.replace(/^\p{Extended_Pictographic}\s*/u, '')}</h2>
             {ventana.detalle && <p className="break-words text-lg leading-snug text-tinta/70">{ventana.detalle}</p>}
             <p className="text-sm text-tinta/60">{hace(ventana.creado_en, ahora)}{cola.length > 1 ? ` · quedan ${cola.length - 1} más` : ''}</p>

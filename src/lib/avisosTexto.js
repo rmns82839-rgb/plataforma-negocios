@@ -1,6 +1,6 @@
 // Piezas puras del centro de control (sin base de datos): textos y comparaciones. Archivo .js aparte (Fast Refresh).
 export const TIPOS_AVISO = {
-  solicitud: { icono: '🆕', nombre: 'Solicitud' },
+  solicitud: { icono: '📩', nombre: 'Solicitud' },
   tienda: { icono: '🏪', nombre: 'Tienda nueva' },
   publicada: { icono: '🚀', nombre: 'Tienda publicada' },
   usuario: { icono: '👤', nombre: 'Cuenta nueva' },
