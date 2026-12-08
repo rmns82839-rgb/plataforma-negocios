@@ -2039,6 +2039,29 @@ await q(`update catalogo_base set en_portada=false, eliminado_en=null where id=$
     r => { const x = r.rows[0].r; return x.negocios >= 2 && x.publicados >= 0 && x.solicitudes_pendientes >= 1 && x.promo.cupos === 2 && x.promo.usados >= 1 && x.ultimos.length > 0 && x.ultimos.length <= 8 && !!x.ultimos[0].nombre && !!x.ultimos[0].slug })
 }
 
+// ---------- 68: centro de avisos del administrador (campanita) ----------
+{
+  const sql68 = fs.readFileSync(path.join(sqlDir, '68-centro-avisos-admin.sql'), 'utf8')
+  await db.exec(sql68.split('-- ---------- VERIFICACIÓN')[0])
+  await db.exec(sql68.split('-- ---------- VERIFICACIÓN')[0])      // idempotente
+  for (const f of (await q(sql68.split(/-- -+ VERIFICACIÓN[^\n]*\n/)[1])).rows) { pruebas++; if (f.ok) console.log('✓', f.chequeo); else { fallas++; console.log('✗', f.chequeo) } }
+  const dat68 = JSON.stringify({ nombre_negocio: 'Kyrios Prueba', tipo: 'tienda', ciudad: 'Bogotá, Suba', nombre_contacto: 'Ana Gómez', email: 'kyrios68@correo.com', telefono: '3001234568', plan: 'gestion', mensaje: '', acepta_datos: true })
+  await como('anon', () => q(`select enviar_solicitud_negocio($1::jsonb)`, [dat68]))
+  await ok('el administrador ve el aviso de la solicitud nueva sin leer', 'adminCat', () => q(`select listar_avisos_admin(20) r`),
+    r => { const x = r.rows[0].r; return x.sin_leer >= 1 && x.avisos.some((a) => a.tipo === 'solicitud' && a.titulo.includes('Kyrios Prueba') && !a.leido_en) })
+  await como('sistema', () => q(`insert into auth.users (email) values ('cuenta68@prueba.com')`))
+  await ok('al crear una cuenta nueva también queda el aviso', 'adminCat', () => q(`select listar_avisos_admin(100) r`), r => r.rows[0].r.avisos.some((a) => a.tipo === 'usuario'))
+  await falla('un dueño de tienda no ve los avisos de la plataforma', 'duenoA', () => q(`select listar_avisos_admin()`), 'administrador')
+  await falla('el soporte no ve los avisos', 'soporte', () => q(`select listar_avisos_admin()`), 'administrador')
+  await falla('anónimo no ve los avisos', 'anon', () => q(`select listar_avisos_admin()`), 'permission denied')
+  await falla('un dueño no puede marcar avisos', 'duenoA', () => q(`select marcar_avisos_admin()`), 'administrador')
+  await falla('la tabla de avisos no se lee directo', 'duenoA', () => q(`select * from avisos_admin`), 'permission denied')
+  await ok('el administrador marca todo como leído', 'adminCat', async () => { await q(`select marcar_avisos_admin()`); return q(`select listar_avisos_admin(5) r`) }, r => r.rows[0].r.sin_leer === 0)
+  await como('sistema', () => q(`update negocios set publicada = false where id = $1`, [A]))
+  await como('sistema', () => q(`update negocios set publicada = true where id = $1`, [A]))
+  await ok('publicar o despublicar una tienda deja su aviso', 'adminCat', () => q(`select listar_avisos_admin(100) r`), r => r.rows[0].r.avisos.some((a) => a.tipo === 'publicada') && r.rows[0].r.sin_leer >= 1)
+}
+
 console.log('\n--- Verificación automática de la base ---')
 const ver = await como('sistema', () => q(`select * from verificar_aislamiento()`))
 for (const f of ver.rows) { pruebas++; if (f.ok) console.log('✓', f.chequeo); else { fallas++; console.log('✗', f.chequeo, '→', f.detalle) } }

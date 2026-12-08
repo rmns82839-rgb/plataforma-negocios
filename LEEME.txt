@@ -1,6 +1,2 @@
-Vista previa del enlace con logo + fotos de productos (hasta 3).
-Instalar (PowerShell), desde C:\plataforma-negocios:
-  Expand-Archive -Force $env:USERPROFILE\Downloads\plataforma-vista-99.zip C:\plataforma-negocios
-  git add -A; git commit -m "Vista previa con logo y fotos"; git push origin master
-No hay SQL. Tiendas sin logo siguen mostrando la tarjeta de Matriz.
-WhatsApp guarda la vista previa un tiempo: para probar, pega el enlace con ?v=2 al final.
+Centro de control del administrador (/admin): campanita, ventana de aviso, sonido, instalable como "Matriz Admin".
+1) Descomprimir sobre C:\plataforma-negocios  2) Correr supabase/68-centro-avisos-admin.sql (4 filas en true)  3) git add -A; git commit; git push origin master

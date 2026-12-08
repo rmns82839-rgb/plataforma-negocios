@@ -8,7 +8,7 @@ const INFO = { nombre_negocio: 'Abarrotes La 8', ciudad: 'Barranquilla', suscrip
 const sim = (info = INFO, ok = true) => { const llamadas = []; return { llamadas, f: async (url, init) => { llamadas.push({ n: url.split('/').pop(), c: JSON.parse(init.body), a: init.headers.Authorization }); return { ok, status: ok ? 200 : 500, json: async () => info } } } }
 const b = { cuerpo: { id: ID }, base, servicio: 'srv', vapid }
 
-await t('texto del aviso', () => { const c = cargaSolicitud(INFO); assert.equal(c.titulo, '🆕 Nueva solicitud de registro'); assert.equal(c.cuerpo, 'Abarrotes La 8 · Barranquilla'); assert.equal(c.url, '/solicitudes') })
+await t('texto del aviso', () => { const c = cargaSolicitud(INFO); assert.equal(c.titulo, '🆕 Nueva solicitud de registro'); assert.equal(c.cuerpo, 'Abarrotes La 8 · Barranquilla'); assert.equal(c.url, '/admin') })
 await t('solicitud real: avisa a cada aparato y usa la llave de servicio', async () => {
   const s = sim(); const env = []
   const r = await avisarSolicitud(b, s.f, async (sub, c) => { env.push(JSON.parse(c)) })

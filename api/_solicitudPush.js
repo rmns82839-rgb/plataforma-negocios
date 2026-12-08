@@ -6,7 +6,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 /** Texto del aviso. */
 export function cargaSolicitud(r) {
   const ciudad = r.ciudad ? ` · ${r.ciudad}` : ''
-  return { titulo: '🆕 Nueva solicitud de registro', cuerpo: `${r.nombre_negocio}${ciudad}`, url: '/solicitudes', tag: 'solicitud-nueva' }
+  return { titulo: '🆕 Nueva solicitud de registro', cuerpo: `${r.nombre_negocio}${ciudad}`, url: '/admin', tag: 'solicitud-nueva' }
 }
 
 export async function avisarSolicitud({ cuerpo, base, servicio, vapid }, f = fetch, enviar) {
