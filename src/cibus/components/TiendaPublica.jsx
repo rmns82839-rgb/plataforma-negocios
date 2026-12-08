@@ -605,13 +605,18 @@ export default function TiendaPublica() {
             <>
               <ul className="divide-y divide-slate-100">
                 {cuenta.detalle.map(l => (
-                  <li key={l.producto.id} className="py-3 grid grid-cols-[1fr_auto] gap-x-3 gap-y-2 items-center">
+                  <li key={l.producto.id} className="py-3 grid grid-cols-[4rem_1fr_auto] gap-x-3 gap-y-2 items-center">
+                    <div className="row-span-2 grid h-16 w-16 place-items-center overflow-hidden rounded-xl bg-slate-50">
+                      {l.producto.imagenes?.[0]
+                        ? <img src={l.producto.imagenes[0]} alt="" loading="lazy" className="h-full w-full object-contain" />
+                        : <span aria-hidden="true" className="text-2xl opacity-40">🛒</span>}
+                    </div>
                     <div className="min-w-0">
                       <p className="text-base font-medium break-words leading-snug">{l.producto.nombre}</p>
                       <p className="text-sm text-slate-500">{dinero(l.producto.precio_venta)}{porUnidad(l.producto.unidad)}</p>
                     </div>
                     <p className="text-base font-semibold text-right">{dinero(l.bruto - l.descuento)}</p>
-                    <div className="grid grid-cols-[3rem_4.5rem_3rem] gap-1 items-center">
+                    <div className="col-span-2 grid grid-cols-[3rem_4.5rem_3rem] gap-1 items-center justify-self-start">
                       <button onClick={() => cambiar(l.producto.id, -paso_(l.producto.unidad))} className="h-12 rounded-lg bg-slate-100 text-xl font-semibold active:bg-slate-200" aria-label="Quitar uno">−</button>
                       <span className="text-center font-semibold text-sm leading-tight">{textoCantidad(l)}</span>
                       <button onClick={() => cambiar(l.producto.id, paso_(l.producto.unidad))} className="h-12 rounded-lg bg-slate-100 text-xl font-semibold active:bg-slate-200" aria-label="Agregar uno">+</button>
