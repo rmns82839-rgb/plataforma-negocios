@@ -661,9 +661,9 @@ export default function TiendaPublica() {
           {cuenta.descuento > 0 && (
             <div className="rounded-xl bg-champagne/20 px-4 py-3 space-y-1 text-sm">
               <div className="flex justify-between text-slate-500"><span>Subtotal</span><span>{dinero(cuenta.bruto)}</span></div>
-              {cuenta.detalle.filter(l => l.descuento > 0).map(l => (
-                <div key={l.producto.id} className="flex justify-between text-oro-oscuro gap-3">
-                  <span className="break-words">{l.promo}</span><span>− {dinero(l.descuento)}</span>
+              {[...cuenta.detalle.filter(l => l.descuento > 0).reduce((m, l) => m.set(l.promo || 'Descuento', (m.get(l.promo || 'Descuento') ?? 0) + l.descuento), new Map())].map(([nombre, total]) => (
+                <div key={nombre} className="flex justify-between text-oro-oscuro gap-3">
+                  <span className="break-words">{nombre}</span><span>− {dinero(total)}</span>
                 </div>
               ))}
             </div>
