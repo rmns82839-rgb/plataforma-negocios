@@ -48,9 +48,9 @@ export default function PiePublico({ whatsapp, tema = 'ropa' }) {
   return (
     <footer id="contacto" className={`${tema === 'tienda' ? 'bg-cibus-profundo' : 'bg-negro'} mt-12 px-4 pt-10 pb-32 text-center scroll-mt-4`}>
       <div className="max-w-md sm:max-w-3xl lg:max-w-6xl mx-auto space-y-8">
-        {tema === 'tienda' && n.nombre && <LogoTienda n={n} tam={72} />}
+        {tema === 'tienda' && n.nombre && <LogoTienda n={n} tam={130} />}
         {n.nombre && <p className="font-display text-xl text-champagne tracking-wide break-words">{n.nombre}</p>}
-        <Marca tam="sm" eslogan={false} />
+        <Marca tam="md" eslogan={false} />
         <p className="text-[10px] uppercase tracking-[0.28em] text-champagne/50">Tienda creada con Matriz</p>
 
         {bloques.length > 0 && (

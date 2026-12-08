@@ -14,7 +14,7 @@ export default function CabeceraPublica({ subtitulo, tema = 'ropa' }) {
     <header className={`${tienda ? 'bg-gradient-to-b from-cibus-profundo to-cibus-oscuro' : 'bg-negro'} px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-4 lg:pt-5 lg:pb-5 text-center space-y-2`}>
       {n ? (
         <div className="space-y-2">
-          <LogoTienda n={n} tam={88} />
+          <LogoTienda n={n} tam={150} />
           <h1 className="font-display text-3xl lg:text-4xl font-semibold text-champagne leading-tight break-words">{n.nombre}</h1>
           {n.eslogan && <p className="text-sm text-hueso/80 break-words">{n.eslogan}</p>}
         </div>
