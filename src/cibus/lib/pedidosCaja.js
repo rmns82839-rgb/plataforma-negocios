@@ -1,6 +1,7 @@
 // Pedidos de la tienda en línea que ya pasaron a la Caja. Sin React.
 import { supabase } from './supabase'
 import { etapaDe } from './etapaPedido'
+import { telefono10 } from './datosCliente'
 
 /** Marca (o suelta) un pedido como «en caja»: deja de salir como pedido nuevo. Si falta el SQL de la columna, no hace nada. */
 export async function marcarEnCaja(id, valor) {
@@ -30,4 +31,37 @@ export function resumenProceso(lista) {
   const c = {}
   for (const p of lista) { const e = etapaProceso(p).toLowerCase(); c[e] = (c[e] ?? 0) + 1 }
   return Object.entries(c).map(([e, n]) => `${n} ${e}`).join(' · ')
+}
+
+/** Los datos del cliente tal como vienen en el pedido; null si no hay teléfono válido ni nombre. */
+export function datosClienteDePedido(p) {
+  const nombre = String(p?.nombre ?? '').trim()
+  const telefono = telefono10(p?.telefono)
+  if (nombre.length < 3 || !telefono) return null
+  const recoge = p?.entrega === 'recoger'
+  const direccion = recoge ? '' : String(p?.direccion ?? '').trim()
+  return { nombre, telefono, direccion: direccion.length >= 5 ? direccion : null }
+}
+
+/**
+ * Deja al cliente del pedido guardado en Clientes (con su nombre, celular y dirección) y enlazado al pedido.
+ * Casi siempre ya existe (se guarda cuando el cliente envía el pedido); esto cubre los que llegaron sin cliente.
+ * Nunca pisa datos de un cliente que ya existe. Devuelve el id o null si no se pudo (el cobro sigue igual).
+ */
+export async function asegurarCliente(p) {
+  if (p?.cliente_id) return p.cliente_id
+  const d = datosClienteDePedido(p)
+  if (!d) return null
+  try {
+    let id = null
+    const { data: ya } = await supabase.from('clientes').select('id').ilike('telefono', `%${d.telefono}`).limit(1)
+    id = ya?.[0]?.id ?? null
+    if (!id) {
+      const { data, error } = await supabase.from('clientes').insert(d).select('id').single()
+      if (error) return null
+      id = data?.id ?? null
+    }
+    if (id && p?.id) await supabase.from('pedidos_tienda').update({ cliente_id: id }).eq('id', p.id)
+    return id
+  } catch { return null }
 }

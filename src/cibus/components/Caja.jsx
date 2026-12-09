@@ -559,6 +559,12 @@ export default function Caja() {
         <div className="rounded-2xl bg-champagne/30 ring-1 ring-oro/40 px-4 py-2.5 grid grid-cols-[1fr_auto] gap-3 items-center">
           <span className="text-sm font-semibold text-negro">Cobrando el pedido N.º {pedidoTienda.numero} de la tienda en línea</span>
           <button onClick={() => { if (pedidoTienda?.id) marcarEnCaja(pedidoTienda.id, false); setPedidoTienda(null) }} className="h-8 px-3 rounded-lg bg-white text-xs font-medium text-slate-600 ring-1 ring-slate-200 active:bg-slate-50">Soltar</button>
+          {(pedidoTienda.nombre || cliente) && (
+            <p className="col-span-2 break-words text-sm leading-snug text-negro">
+              <span className="font-semibold">{cliente?.nombre ?? pedidoTienda.nombre}</span>
+              {[cliente?.telefono ?? pedidoTienda.telefono, pedidoTienda.entrega === 'recoger' ? 'Recoge en la tienda' : (pedidoTienda.direccion || cliente?.direccion)].filter(Boolean).map(t => ` · ${t}`).join('')}
+            </p>
+          )}
         </div>
       )}
       <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] xl:grid-cols-[minmax(0,1fr)_30rem] lg:gap-6 lg:items-start">

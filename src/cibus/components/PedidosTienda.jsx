@@ -14,7 +14,7 @@ import { usePersistido, TREINTA_MIN } from '../lib/usePersistido'
 import PedidoDetalle from './PedidoDetalle'
 import ItemsConFoto from './ItemsConFoto'
 import { imagenesDeProductos } from '../lib/imagenesProductos'
-import { marcarEnCaja, lineaDePedido, etapaProceso, claseEtapa, resumenProceso } from '../lib/pedidosCaja'
+import { marcarEnCaja, lineaDePedido, etapaProceso, claseEtapa, resumenProceso, asegurarCliente } from '../lib/pedidosCaja'
 import { hayCupo, ventaEnEspera, totalAproximado } from '../lib/reversaCaja'
 import AsignarDomiciliario from './AsignarDomiciliario'
 import { ESTADO_PAGO, textoMedio, confirmarPago } from '../lib/pagoDigital'
@@ -113,10 +113,11 @@ export default function PedidosTienda({ onCobrar }) {
     const lineas = (p.pedido_tienda_items ?? []).filter(it => it.producto_id).map(it => ({ id: it.producto_id, cantidad: Number(it.cantidad) }))
     if (lineas.length === 0) return avisarCaja('No se pudo pasar a la Caja', `El pedido N.\u00BA ${p.numero} no trae productos del inventario (se borraron o cambiaron). Cobralo con Registrar venta o cancelalo.`)
     const domicilio = p.entrega !== 'recoger' && String(p.direccion ?? '').trim().length >= 5
+    const clienteId = await asegurarCliente(p)       // el cliente queda guardado (nombre, celular, dirección) y enlazado al pedido
     guardarBorrador(CLAVE_CAJA, {
-      lineas, clienteId: p.cliente_id ?? '', descuentoTxt: '',
+      lineas, clienteId: clienteId ?? '', descuentoTxt: '',
       dom: { on: domicilio, direccion: domicilio ? String(p.direccion).trim() : '', telefono: p.telefono ?? '', costoTxt: domicilio ? String(costoElegido ?? Math.round(Number(p.domicilio) || 0)) : '' },
-      pedido: { id: p.id, numero: p.numero },
+      pedido: { id: p.id, numero: p.numero, nombre: p.nombre, telefono: p.telefono, direccion: domicilio ? String(p.direccion).trim() : '', entrega: p.entrega },
     })
     setError('')
     await marcarEnCaja(p.id, true)       // sale del aviso de «pedido nuevo» y queda en «En proceso»

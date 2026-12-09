@@ -4,6 +4,7 @@ import { dinero, numero, aNumero } from '../lib/formato'
 import { claseInput } from '../lib/estilos'
 import { usePersistido, borrarBorradores, TREINTA_MIN } from '../lib/usePersistido'
 import { enlaceWhatsApp } from '../lib/datosCliente'
+import { estimarEntrega, mensajeRecibido, explicarEstimado } from '../lib/avisoPedido'
 import Modal from './Modal'
 import DesgloseDomicilio from './DesgloseDomicilio'
 import ItemsConFoto from './ItemsConFoto'
@@ -18,11 +19,25 @@ export default function PedidoDetalle({ pedido: p, onCerrar, onCobrar, onCambio 
   const [sugerido, setSugerido] = useState(null)       // costo de domicilio que el dueño configuró en Datos del negocio
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState('')
+  const [avisando, setAvisando] = useState(false)     // ventana «Avisar al cliente» antes de pasar a la Caja
+  const [texto, setTexto] = useState('')              // el mensaje de WhatsApp, editable
+  const [tienda, setTienda] = useState('')
+  const [delante, setDelante] = useState(0)           // pedidos que van antes: en caja, preparando o en camino (últimas 3 horas)
 
   useEffect(() => {
-    supabase.from('negocio').select('domicilio_costo').eq('id', 1).maybeSingle()
-      .then(({ data }) => setSugerido(data?.domicilio_costo != null ? Number(data.domicilio_costo) : null))
+    supabase.from('negocio').select('domicilio_costo, nombre').eq('id', 1).maybeSingle()
+      .then(({ data }) => { setSugerido(data?.domicilio_costo != null ? Number(data.domicilio_costo) : null); setTienda(data?.nombre ?? '') })
   }, [])
+
+  useEffect(() => {
+    const desde = new Date(Date.now() - 3 * 3600000).toISOString()
+    const cols = 'id, estado, seguimiento, creado_en'
+    ;(async () => {
+      let r = await supabase.from('pedidos_tienda').select(cols + ', en_caja').gte('creado_en', desde)
+      if (r.error) r = await supabase.from('pedidos_tienda').select(cols).gte('creado_en', desde)       // sin la columna en_caja
+      setDelante((r.data ?? []).filter(x => x.id !== p.id && ((x.estado === 'pendiente' && x.en_caja) || (x.estado === 'atendido' && x.seguimiento !== 'entregado'))).length)
+    })()
+  }, [p.id])
 
   const items = p.pedido_tienda_items ?? []
   const lineas = items.map(it => {
@@ -35,9 +50,15 @@ export default function PedidoDetalle({ pedido: p, onCerrar, onCobrar, onCambio 
   const costo = domicilio ? Math.max(0, Math.round(aNumero(costoTxt))) : 0
   const total = productos + costo
   const atajos = useMemo(() => [...new Set([0, sugerido, Number(p.domicilio) || 0].filter(v => v != null))].sort((a, b) => a - b).slice(0, 4), [sugerido, p.domicilio])
-  const wa = enlaceWhatsApp(p.telefono, `Hola ${String(p.nombre ?? '').split(' ')[0]}, recibimos tu pedido N.º ${p.numero}.${domicilio ? ` El domicilio cuesta ${dinero(costo)} y el total es ${dinero(total)}.` : ` El total es ${dinero(total)}.`}`)
+  const km = Number(p.dom_km) > 0 ? Number(p.dom_km) : Number(p.km_informado) > 0 ? Number(p.km_informado) : null
+  const estimado = estimarEntrega({ recoge: !domicilio, km, delante })
+  const textoInicial = () => mensajeRecibido({ nombre: p.nombre, numero: p.numero, tienda, recoge: !domicilio, totalTxt: dinero(total), domicilioTxt: costo > 0 ? dinero(costo) : 'sin costo', estimado })
+  const wa = enlaceWhatsApp(p.telefono, textoInicial())
+  const abrirAviso = () => { setTexto(textoInicial()); setError(''); setAvisando(true) }
 
-  const seguir = async () => {
+  const seguir = async (avisar = false) => {
+    // el WhatsApp se abre ANTES de esperar nada: así el navegador no lo bloquea
+    if (avisar) { const u = enlaceWhatsApp(p.telefono, texto); if (u) window.open(u, '_blank', 'noopener') }
     setGuardando(true); setError('')
     if (domicilio && costo !== Math.round(Number(p.domicilio) || 0)) {
       // queda guardado en el pedido; si no se pudo, igual pasa a la Caja con el valor nuevo
@@ -50,6 +71,7 @@ export default function PedidoDetalle({ pedido: p, onCerrar, onCobrar, onCambio 
   }
 
   return (
+    <>
     <Modal titulo={`Pedido N.º ${p.numero}`} onCerrar={onCerrar}>
       <div className="rounded-2xl bg-slate-50 p-3 space-y-0.5">
         <p className="text-sm font-semibold break-words">{p.nombre}</p>
@@ -99,7 +121,7 @@ export default function PedidoDetalle({ pedido: p, onCerrar, onCobrar, onCambio 
       {error && <p className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">{error}</p>}
 
       <div className="grid gap-2">
-        <button onClick={seguir} disabled={guardando} className="h-14 rounded-2xl bg-negro text-champagne font-semibold disabled:opacity-50">
+        <button onClick={wa ? abrirAviso : () => seguir(false)} disabled={guardando} className="h-14 rounded-2xl bg-negro text-champagne font-semibold disabled:opacity-50">
           {guardando ? 'Guardando…' : `Pasar a la Caja · ${dinero(total)}`}
         </button>
         <div className="grid grid-cols-[auto_1fr] gap-2">
@@ -109,5 +131,27 @@ export default function PedidoDetalle({ pedido: p, onCerrar, onCobrar, onCambio 
         </div>
       </div>
     </Modal>
+    {avisando && (
+      <Modal titulo="Avisar al cliente" onCerrar={() => setAvisando(false)}>
+        <div className="rounded-2xl bg-slate-50 p-3 space-y-0.5">
+          <p className="text-sm font-semibold break-words">{p.nombre}</p>
+          <p className="text-xs text-slate-500">{p.telefono}{domicilio && p.direccion ? ` · ${p.direccion}` : ''}</p>
+        </div>
+        <label className="block space-y-1">
+          <span className="text-xs font-medium text-slate-500">Mensaje por WhatsApp (puedes cambiarlo antes de enviar)</span>
+          <textarea value={texto} onChange={e => setTexto(e.target.value)} rows={9} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-base leading-snug outline-none focus:border-marca" />
+        </label>
+        <p className="text-xs text-slate-500 break-words">Así se calculó el tiempo: {explicarEstimado(estimado)}.</p>
+        {error && <p className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">{error}</p>}
+        <div className="grid gap-2">
+          <button onClick={() => seguir(true)} disabled={guardando || !texto.trim()} className="min-h-14 rounded-2xl bg-negro px-3 text-champagne font-semibold disabled:opacity-50">
+            {guardando ? 'Pasando a la Caja…' : 'Enviar por WhatsApp y pasar a la Caja'}
+          </button>
+          <button onClick={() => seguir(false)} disabled={guardando} className="min-h-12 rounded-xl bg-champagne/40 px-3 text-sm font-semibold text-negro disabled:opacity-50">Pasar a la Caja sin avisar</button>
+          <button onClick={() => setAvisando(false)} disabled={guardando} className="min-h-11 rounded-xl bg-slate-100 text-sm font-medium text-slate-600">Volver</button>
+        </div>
+      </Modal>
+    )}
+    </>
   )
 }
