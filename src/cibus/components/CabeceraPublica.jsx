@@ -5,17 +5,19 @@ import InstalarApp from './InstalarApp'
 import LogoTienda from './LogoTienda'
 import { useNegocioPublico } from '../lib/useNegocioPublico'
 import { textoEstado } from '../../lib/horario'
+import { TEMA_NEO } from '../lib/catalogoOpciones'
 
 // Portada automática: mosaico de fotos de los productos de la tienda, muy desenfocado y oscurecido (fondo de ambiente, estilo premium).
 export default function CabeceraPublica({ subtitulo, tema = 'ropa', fotos = [] }) {
   const fondo = tema === 'tienda' && fotos.length >= 4 ? fotos.slice(0, 8) : []
   const tienda = tema === 'tienda'
+  const neo = TEMA_NEO && fondo.length > 0
   const n = useNegocioPublico()
   const estado = textoEstado(n?.estado_horario)
   return (
-    <header className={`${tienda ? 'bg-gradient-to-b from-cibus-profundo to-cibus-oscuro' : 'bg-negro'} px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-4 lg:pt-5 lg:pb-5 text-center space-y-2 relative overflow-hidden`}>
+    <header className={`${neo ? 'bg-transparent' : tienda ? 'bg-gradient-to-b from-cibus-profundo to-cibus-oscuro' : 'bg-negro'} px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-4 lg:pt-5 lg:pb-5 text-center space-y-2 relative overflow-hidden`}>
       {fondo.length > 0 && (
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden" style={neo ? { WebkitMaskImage: 'linear-gradient(to bottom, #000 62%, transparent)', maskImage: 'linear-gradient(to bottom, #000 62%, transparent)' } : undefined}>
           <div className="absolute -inset-8 grid grid-cols-4 grid-rows-2 blur-2xl saturate-150 brightness-[0.55]">
             {Array.from({ length: 8 }, (_, i) => fondo[i % fondo.length]).map((src, i) => (
               <img key={i} src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
@@ -24,7 +26,6 @@ export default function CabeceraPublica({ subtitulo, tema = 'ropa', fotos = [] }
           <div className="absolute inset-0 bg-cibus-profundo/45" />
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_28%,rgba(40,100,255,0.30)_0%,rgba(40,100,255,0)_60%)]" />
           <div className="absolute inset-0 bg-gradient-to-b from-transparent via-cibus-profundo/30 to-cibus-profundo/90" />
-          <div className="absolute inset-x-0 bottom-0 h-px bg-champagne/50" />
         </div>
       )}
       {n ? (

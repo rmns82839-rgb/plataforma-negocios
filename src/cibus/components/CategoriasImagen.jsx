@@ -5,10 +5,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import SinFoto from './SinFoto'
 import TituloSeccion from './TituloSeccion'
 
-function Casilla({ c, onElegir, className = '', ratio = 'aspect-[4/5]' }) {
+function Casilla({ c, onElegir, className = '', ratio = 'aspect-[4/5]', neo = false }) {
   return (
     <button onClick={() => onElegir(c.nombre)}
-      className={`group relative text-left rounded-3xl overflow-hidden ring-1 ring-oro/50 shadow-md bg-cibus-profundo active:scale-[0.98] transition hover:shadow-xl hover:-translate-y-0.5 ${ratio} ${className}`}>
+      className={`group relative text-left rounded-3xl overflow-hidden ${neo ? 'neo-casilla' : 'ring-1 ring-oro/50 shadow-md'} bg-cibus-profundo active:scale-[0.98] transition hover:shadow-xl hover:-translate-y-0.5 ${ratio} ${className}`}>
       {c.imagen
         ? <img src={c.imagen} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover transition duration-500 group-hover:scale-110" />
         : <SinFoto />}
@@ -22,7 +22,7 @@ function Casilla({ c, onElegir, className = '', ratio = 'aspect-[4/5]' }) {
   )
 }
 
-export default function CategoriasImagen({ productos, onElegir }) {
+export default function CategoriasImagen({ productos, onElegir, neo = false }) {
   const [todas, setTodas] = useState(false)
   const fila = useRef(null)
   const quieta = useRef(false)          // el cliente la está tocando: se detiene y vuelve a moverse sola unos segundos después
@@ -67,14 +67,14 @@ export default function CategoriasImagen({ productos, onElegir }) {
   return (
     <section aria-label="Categorías" className="space-y-3">
       <div className="grid grid-cols-[1fr_auto] gap-3 items-center">
-        <TituloSeccion className="justify-self-start">Compra por categoría</TituloSeccion>
-        <button onClick={() => setTodas(v => !v)} className="h-8 px-3 rounded-full bg-white text-xs font-semibold text-cibus shadow-sm ring-1 ring-oro/40 active:bg-slate-50">
+        <TituloSeccion className={`justify-self-start ${neo ? 'neo-titulo' : ''}`}>Compra por categoría</TituloSeccion>
+        <button onClick={() => setTodas(v => !v)} className={`h-8 px-3 rounded-full text-xs font-semibold active:opacity-80 ${neo ? 'neo-vertodas' : 'bg-white text-cibus shadow-sm ring-1 ring-oro/40 active:bg-slate-50'}`}>
           {todas ? 'Ver en fila' : `Ver todas (${cats.length})`}
         </button>
       </div>
       {todas ? (
         <ul className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-3">
-          {cats.map(c => <li key={c.nombre}><Casilla c={c} onElegir={onElegir} className="w-full" ratio="aspect-square" /></li>)}
+          {cats.map(c => <li key={c.nombre}><Casilla c={c} onElegir={onElegir} neo={neo} className="w-full" ratio="aspect-square" /></li>)}
           {Array.from({ length: huecos }).map((_, i) => <li key={`h${i}`} aria-hidden="true" />)}
         </ul>
       ) : (
@@ -82,11 +82,11 @@ export default function CategoriasImagen({ productos, onElegir }) {
           <div ref={fila} onPointerDown={parar} onWheel={parar} onFocus={parar} onTouchStart={parar} onScroll={alMover}
             className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 -mx-4 px-4 lg:mx-0 lg:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {cats.map(c => (
-              <Casilla key={c.nombre} c={c} onElegir={onElegir}
+              <Casilla key={c.nombre} c={c} onElegir={onElegir} neo={neo}
                 className="snap-start shrink-0 w-[42%] sm:w-[28%] lg:w-[calc((100%-3rem)/5.3)]" />
             ))}
           </div>
-          <div aria-hidden="true" className="mx-auto mt-1 h-1 w-24 rounded-full bg-oro/25 overflow-hidden"><div className="h-full w-8 rounded-full bg-oro transition-transform duration-200" style={{ transform: `translateX(${avance * 64}px)` }} /></div>
+          <div aria-hidden="true" className={`mx-auto mt-1 h-1 w-24 rounded-full overflow-hidden ${neo ? 'bg-sky-300/20' : 'bg-oro/25'}`}><div className={`h-full w-8 rounded-full transition-transform duration-200 ${neo ? 'bg-sky-300' : 'bg-oro'}`} style={{ transform: `translateX(${avance * 64}px)` }} /></div>
           {cats.length > 5 && (
             <>
               <button onClick={() => { parar(); mover(-1) }} aria-label="Anteriores"

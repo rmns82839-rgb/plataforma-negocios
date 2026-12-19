@@ -7,3 +7,4 @@ export const MOSTRAR_AHORRO = true          // "Ahorras $X" en los productos en 
 export const REPETIR_PEDIDO = true          // botón "Repetir mi último pedido" (se guarda solo en el celular del cliente)
 export const FRANJA_CONFIANZA = true         // franja con domicilio, zona y formas de pago (los datos los pone el dueño)
 export const BARRA_ENVIO_GRATIS = true      // "Te faltan $X para envío gratis" (el dueño pone el valor)
+export const TEMA_NEO = true               // diseño oscuro tecnológico (vidrio y brillo neón) en el catálogo de tienda
