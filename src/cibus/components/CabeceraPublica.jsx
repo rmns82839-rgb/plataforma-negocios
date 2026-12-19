@@ -6,30 +6,25 @@ import LogoTienda from './LogoTienda'
 import { useNegocioPublico } from '../lib/useNegocioPublico'
 import { textoEstado } from '../../lib/horario'
 
-// Fotos de fondo (portada automática): posición, tamaño y giro de cada tarjeta. Las 4 primeras van a la izquierda y las 4 siguientes a la derecha.
-const TARJETAS = [
-  'left-[2%] top-[8%] w-[17%] max-w-[170px] -rotate-6', 'left-[15%] bottom-[6%] w-[14%] max-w-[140px] rotate-6 hidden sm:block',
-  'left-[-3%] bottom-[4%] w-[16%] max-w-[160px] rotate-3 sm:left-[4%]', 'left-[22%] top-[4%] w-[13%] max-w-[130px] rotate-[8deg] hidden lg:block',
-  'right-[2%] top-[8%] w-[17%] max-w-[170px] rotate-6', 'right-[15%] bottom-[6%] w-[14%] max-w-[140px] -rotate-6 hidden sm:block',
-  'right-[-3%] bottom-[4%] w-[16%] max-w-[160px] -rotate-3 sm:right-[4%]', 'right-[22%] top-[4%] w-[13%] max-w-[130px] -rotate-[8deg] hidden lg:block',
-]
-const intercalar = (f) => [f[0], f[2], f[4], f[6], f[1], f[3], f[5], f[7]].filter(Boolean)
-
+// Portada automática: mosaico de fotos de los productos de la tienda, muy desenfocado y oscurecido (fondo de ambiente, estilo premium).
 export default function CabeceraPublica({ subtitulo, tema = 'ropa', fotos = [] }) {
-  const fondo = tema === 'tienda' && fotos.length >= 4 ? intercalar(fotos.slice(0, 8)) : []
+  const fondo = tema === 'tienda' && fotos.length >= 4 ? fotos.slice(0, 8) : []
   const tienda = tema === 'tienda'
   const n = useNegocioPublico()
   const estado = textoEstado(n?.estado_horario)
   return (
     <header className={`${tienda ? 'bg-gradient-to-b from-cibus-profundo to-cibus-oscuro' : 'bg-negro'} px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-4 lg:pt-5 lg:pb-5 text-center space-y-2 relative overflow-hidden`}>
       {fondo.length > 0 && (
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-          {fondo.map((src, i) => (
-            <div key={src} className={`absolute aspect-square rounded-2xl bg-white p-1.5 shadow-xl shadow-black/40 opacity-90 ${TARJETAS[i]}`}>
-              <img src={src} alt="" loading="lazy" className="h-full w-full rounded-xl object-contain" />
-            </div>
-          ))}
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(8,20,45,0.92)_0%,rgba(8,20,45,0.78)_32%,rgba(8,20,45,0)_68%)]" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div className="absolute -inset-8 grid grid-cols-4 grid-rows-2 blur-2xl saturate-150 brightness-[0.55]">
+            {Array.from({ length: 8 }, (_, i) => fondo[i % fondo.length]).map((src, i) => (
+              <img key={i} src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
+            ))}
+          </div>
+          <div className="absolute inset-0 bg-cibus-profundo/45" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_28%,rgba(40,100,255,0.30)_0%,rgba(40,100,255,0)_60%)]" />
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-cibus-profundo/30 to-cibus-profundo/90" />
+          <div className="absolute inset-x-0 bottom-0 h-px bg-champagne/50" />
         </div>
       )}
       {n ? (
