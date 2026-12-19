@@ -300,6 +300,21 @@ export default function TiendaPublica() {
     return v ? { id: p.id, nombre: p.nombre, categoria: p.categoria, imagen: p.imagenes?.[0], etiqueta: v.etiqueta,
                  precio: v.precio, antes: Number(p.precio_venta), nota: v.nota, ahorro: v.ahorro } : null
   }).filter(Boolean), [productos, promos])
+  // Portada automática: una foto por categoría (de productos que se ven en la tienda), hasta 8, para el fondo de la cabecera
+  const fotosPortada = useMemo(() => {
+    const porCat = new Map()
+    for (const p of productos) {
+      const f = p.imagenes?.[0]
+      if (!f) continue
+      const c = p.categoria || '—'
+      if (!porCat.has(c)) porCat.set(c, [])
+      porCat.get(c).push(f)
+    }
+    const salida = []
+    for (let ronda = 0; salida.length < 8 && ronda < 3; ronda++)
+      for (const fs of porCat.values()) { if (fs[ronda] && salida.length < 8) salida.push(fs[ronda]) }
+    return salida
+  }, [productos])
   const idsOferta = useMemo(() => new Set(enOferta.map(d => d.id)), [enOferta])
   const visiblesSinOrden = productos.filter(p =>
     (categoria === 'todas' || p.categoria === categoria) && coincide([p.nombre, p.categoria, p.descripcion], texto)
@@ -463,7 +478,7 @@ export default function TiendaPublica() {
 
   return (
     <>
-    <CabeceraPublica tema="tienda" subtitulo="Tienda en línea · pide por WhatsApp" />
+    <CabeceraPublica tema="tienda" fotos={fotosPortada} subtitulo="Tienda en línea · pide por WhatsApp" />
     <div className="max-w-md sm:max-w-3xl lg:max-w-6xl mx-auto p-4 lg:px-8 lg:pt-8 space-y-4 lg:space-y-6">
       {!texto.trim() && <BarraCuenta cuenta={cta} onRegistrar={() => setRegistro({ paso: 0 })} onAbrir={() => setVerCuenta(true)} onTerminar={() => setRegistro({ paso: 1 })} />}
       <div ref={refBuscador} className="max-w-2xl mx-auto w-full">
