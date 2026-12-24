@@ -45,6 +45,17 @@
       "destination": "/api/compartir?slug=:slug"
     },
     {
+      "source": "/:slug((?!api$|assets$|t$|n$|tiendas$|registro$|ingreso$|admin$|solicitudes$|privacidad$|terminos$|guia$)[a-z0-9-]+)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|LinkedInBot|Slackbot|Discordbot|SkypeUriPreview|Pinterestbot|Applebot).*"
+        }
+      ],
+      "destination": "/api/compartir?slug=:slug"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }

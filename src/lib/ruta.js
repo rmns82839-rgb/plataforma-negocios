@@ -27,5 +27,11 @@ export function useRuta() {
   if (partes[0] === 'repartidores') return { vista: 'repartidores', slug: null }
   if (partes[0] === 'solicitudes') return { vista: 'solicitudes', slug: null }
   if (partes[0] === 'admin') return { vista: 'admin', slug: null }
+  // Enlace corto: matriz.com.co/kyrios  (igual que /t/kyrios). Solo una palabra: sin puntos ni palabras reservadas.
+  if (partes.length === 1 && /^[a-z0-9](?:[a-z0-9-]{0,48}[a-z0-9])?$/i.test(partes[0]) && !RESERVADAS.has(partes[0].toLowerCase())) {
+    return { vista: 'publico', slug: partes[0].toLowerCase() }
+  }
   return { vista: 'inicio', slug: null }
 }
+
+const RESERVADAS = new Set(['t', 'n', 'api', 'assets', 'tiendas', 'privacidad', 'terminos', 'ingreso', 'registro', 'domiciliarios', 'repartidores', 'solicitudes', 'admin', 'guia', 'index', 'inicio', 'login', 'sw', 'manifest', 'favicon', 'robots', 'sitemap', 'iconos', 'demo-admin'])
