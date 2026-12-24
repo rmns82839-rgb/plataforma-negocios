@@ -7,14 +7,35 @@ import { Btn, Aviso, Campo, clsInput, BarraFija, PiePlataforma } from '../tienda
 import MarcaMatriz from '../tienda/MarcaMatriz'
 import SelectorCiudad from '../tienda/SelectorCiudad'
 import { avisarNuevaSolicitud } from '../lib/avisosAdmin'
-import { TIPOS_NEGOCIO, validarSolicitud, ofertaTexto, soloCelular } from '../lib/solicitud'
+import { TIPOS_NEGOCIO, validarSolicitud, ofertaTexto, promoTexto, soloCelular } from '../lib/solicitud'
 import { leerRegistro, guardarRegistro, borrarRegistro } from '../lib/borradorRegistro'
 
 // Una línea para el resumen: «Gestión · 2 meses gratis, después $39.900/mes fijos»
 function resumenPlan(p) { const o = ofertaTexto(p); return `${p.nombre} · ${o.gratis ? `${o.gratis}. ${o.principal}` : o.principal}` }
 
 const PASOS = ['tipo', 'datos', 'revisar']
-const TITULO = { tipo: '¿Qué vendes?', plan: 'Elige tu plan', datos: 'Cuéntanos de tu negocio', revisar: 'Tu plan y envío' }
+const TITULO = { tipo: '¿Qué vendes?', plan: 'Elige tu plan', datos: 'Cuéntanos de tu negocio', revisar: 'Casi listo' }
+
+// Cinta de confianza: se ve desde el primer paso y deja claro que registrarse no cuesta nada
+function CintaPrueba({ planes }) {
+  const g = planes?.find((p) => p.clave === 'gestion'), promo = g ? promoTexto(g) : null
+  const v = planes?.find((p) => p.clave === 'vitrina')
+  const fund = g ? (g.precio_fundador != null && Number(g.precio_fundador) < Number(g.precio_mensual) ? Number(g.precio_fundador) : Number(g.precio_mensual)) : 0
+  return (
+    <div className="mb-5 rounded-2xl border-2 border-esmeralda/30 bg-esmeralda/5 p-4">
+      <p className="break-words text-xl font-bold leading-tight text-esmeralda">🎁 {promo ? `Pruébalo ${promo.titulo}` : 'Empieza gratis'}</p>
+      <p className="mt-1 text-base leading-snug text-tinta/80">Sin tarjeta y sin compromiso. Si no sigues, tu catálogo queda gratis como vitrina.</p>
+      <details className="mt-2">
+        <summary className="min-h-[44px] cursor-pointer list-none py-2 text-base font-semibold text-principal underline">¿Y cuánto cuesta después?</summary>
+        <p className="text-base leading-snug text-tinta/70">
+          {fund > 0 ? `Si quieres seguir con todo, el plan ${g.nombre} cuesta $${fund.toLocaleString('es-CO')} al mes. ` : ''}
+          {v ? `O te quedas con la vitrina gratis (hasta ${v.max_productos?.toLocaleString('es-CO') || 200} productos). ` : ''}
+          Tú decides cuando termine la prueba.
+        </p>
+      </details>
+    </div>
+  )
+}
 
 function OpcionTipo({ t, activo, onClick }) {
   return (
@@ -46,8 +67,7 @@ function TarjetaPlan({ p, activo, onClick, recomendado = false }) {
         {o.gratis ? (
           <>
             <span className="block whitespace-nowrap text-2xl font-bold leading-tight text-esmeralda">🎁 {o.gratis}</span>
-            <span className="mt-0.5 block text-lg font-semibold leading-snug text-tinta/80">{o.principal}</span>
-            {o.detalle && <span className="block text-base leading-snug text-tinta/60">{o.detalle}</span>}
+            <span className="mt-0.5 block text-sm leading-snug text-tinta/50">{o.principal}. Sin tarjeta; tú decides si sigues.</span>
             <span className="mt-2 inline-block rounded-full bg-esmeralda/10 px-3 py-0.5 text-sm font-semibold text-esmeralda">{o.etiqueta}</span>
           </>
         ) : (
@@ -131,6 +151,7 @@ export default function Registro() {
           <p className="text-4xl" aria-hidden="true">✅</p>
           <h1 className="break-words text-3xl font-bold leading-tight">{listo.repetida ? 'Ya teníamos tu solicitud' : '¡Recibimos tu solicitud!'}</h1>
           <p className="leading-snug">Revisaremos los datos de <b className="break-words">{f.nombre_negocio}</b> y te escribiremos al celular <b>{soloCelular(f.telefono)}</b> o al correo <b className="break-words">{f.email}</b> en los próximos días.</p>
+          <p className="leading-snug">No tienes que pagar nada ahora. Cuando termine la prueba tú decides si sigues.</p>
           <p className="leading-snug">Cuando tu tienda esté lista, entra con el correo que escribiste (con Google) y la verás en «Mis tiendas».</p>
         </div>
         <div className="mt-6"><Btn onClick={() => ir('/')}>← Volver al inicio</Btn></div>
@@ -148,6 +169,7 @@ export default function Registro() {
       </div>
       <h1 className="mb-5 break-words text-3xl font-bold leading-tight">{TITULO[paso]}</h1>
 
+      {(paso === 'tipo' || paso === 'datos') && <CintaPrueba planes={planes} />}
       {paso === 'tipo' && (
         <div role="radiogroup" aria-label="Qué vendes" className="grid grid-cols-2 gap-3">
           {TIPOS_NEGOCIO.map((t) => <OpcionTipo key={t.clave} t={t} activo={f.tipo === t.clave} onClick={() => set('tipo', t.clave)} />)}
@@ -193,7 +215,7 @@ export default function Registro() {
                 {f.plan === p.clave ? '✓ ' : ''}¿Solo quieres probar? Empieza con una <b>vitrina gratis</b>: tu catálogo y pedidos por WhatsApp, hasta {p.max_productos?.toLocaleString('es-CO') || 200} productos.
               </button>
             ))}
-            {planes && <p className="text-base leading-snug text-tinta/60">El plan se puede cambiar después. Los precios de lanzamiento son por tiempo limitado.</p>}
+            {planes && <p className="text-base leading-snug text-tinta/60">No te cobramos nada al enviar. Si no quieres seguir cuando termine la prueba, tu tienda queda como vitrina gratis y conservas tu catálogo.</p>}
           </div>
           <dl className="space-y-3 rounded-2xl border-2 border-black/5 bg-white p-4">
             {[
@@ -222,7 +244,7 @@ export default function Registro() {
         <div className="grid grid-cols-2 gap-3">
           <Btn variante="suave" type="button" onClick={volver} disabled={enviando}>← Volver</Btn>
           {paso === 'revisar'
-            ? <Btn type="button" onClick={enviar} disabled={enviando}>{enviando ? 'Enviando…' : 'Enviar solicitud'}</Btn>
+            ? <Btn type="button" onClick={enviar} disabled={enviando}>{enviando ? 'Enviando…' : (planElegido && promoTexto(planElegido) ? 'Quiero probar gratis' : 'Enviar solicitud')}</Btn>
             : <Btn type="button" onClick={seguir} disabled={false}>Continuar</Btn>}
         </div>
       </BarraFija>

@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { ir } from '../lib/ruta'
-import { TIPOS_NEGOCIO, precioTexto, ofertaTexto } from '../lib/solicitud'
+import { TIPOS_NEGOCIO, precioTexto, ofertaTexto, promoTexto } from '../lib/solicitud'
+import { Tutoriales, Testimonios, hayTestimonios } from './SeccionesPortada'
 import { urlFoto } from '../cibus/lib/fotos'
 import { Logo } from '../tienda/ui'
 import PieMatriz from '../tienda/PieMatriz'
@@ -25,7 +26,8 @@ const PASOS = [
   ['3', 'Vende por WhatsApp y en línea', 'Tus clientes piden desde el celular, pagan por Nequi, Llave o Daviplata y tú los atiendes desde tu panel.'],
 ]
 const PREGUNTAS = [
-  ['¿Cuánto cuesta?', 'Los primeros 100 negocios tienen 2 meses gratis y después pagan $39.900 al mes con el plan Gestión. Es un precio de fundador: queda fijo y no sube mientras sigas con nosotros. También hay una vitrina gratis para probar, con tu catálogo y pedidos por WhatsApp.'],
+  ['¿De verdad es gratis al empezar?', 'Sí. Los primeros 100 negocios usan Matriz 2 meses sin pagar y sin dar tarjeta. Solo te pedimos que nos cuentes cómo te va. Después, si quieres seguir con todo, pagas $39.900 al mes (precio de fundador, no sube mientras sigas con nosotros).'],
+  ['¿Y si no quiero seguir después de la prueba?', 'No pasa nada y no pierdes nada: tu tienda queda como una vitrina gratis, con tu catálogo y pedidos por WhatsApp. Nunca te cobramos sin que tú lo decidas.'],
   ['¿Cobran comisión por cada venta?', 'No. Pagas solo tu plan mensual. Los pagos por Nequi, Llave o Daviplata llegan directo a tu número.'],
   ['¿Necesito saber de computadores?', 'No. Te ayudamos a cargar tus productos y todo está pensado para usarse desde el celular, con letra y botones grandes.'],
   ['¿Cómo recibo el dinero de mis clientes?', 'El cliente paga a tu Nequi, Llave o Daviplata, o en efectivo al recibir. Te avisa en la app y tú confirmas cuando el dinero te llega.'],
@@ -68,6 +70,7 @@ export default function Portada() {
   const [tiendas, setTiendas] = useState(null)
   const [productos, setProductos] = useState(null)
   const [planes, setPlanes] = useState([])
+  const promo = promoTexto(planes.find((p) => p.clave === 'gestion'))
 
   // Celular con el navegador en «modo computador»: la página mide ~1000 px y se encoge para caber. Se agranda todo (letra, botones,
   // espacios) para que se lea cómodo, sin cambiar el diseño de computador. Quien eligió la vista «celular» ya la ve en un marco aparte.
@@ -110,10 +113,10 @@ export default function Portada() {
           <h1 className="portada-h1 mt-3 max-w-3xl font-bold leading-tight">Vende por internet sin complicarte. <span className="text-champagne">Tu negocio, en tu celular.</span></h1>
           <p className="mt-5 max-w-2xl text-[clamp(1.05rem,4vw,1.25rem)] leading-snug text-white/80">Matriz le da a tu tienda un catálogo en línea, pedidos por WhatsApp, domicilios con mapa y pagos por Nequi, Llave y Daviplata. Y además manejas tu inventario y tu caja.</p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Boton onClick={() => ir('/registro')}>Registrar mi negocio</Boton>
+            <Boton onClick={() => ir('/registro')}>{promo ? `Probar ${promo.titulo}` : 'Empezar gratis'}</Boton>
             <Boton variante="linea" onClick={() => ir('/tiendas')}>Ver tiendas y comprar</Boton>
           </div>
-          <p className="mt-4 text-base text-white/60">Empieza gratis · Te ayudamos a cargar tus productos · Hecho en Colombia</p>
+          <p className="mt-4 text-base leading-snug text-white/70">Sin tarjeta · Sin compromiso · Si no sigues, tu catálogo queda gratis. <a href="#planes" className="whitespace-nowrap font-semibold text-champagne-claro underline">Ver planes</a></p>
           </div>
           <img src="/iconos/carrito.webp" alt="" className="mx-auto w-48 max-w-full object-contain sm:w-64" />
         </div>
@@ -145,6 +148,61 @@ export default function Portada() {
         </div>
       </Seccion>
 
+      {/* Tutoriales */}
+      <Seccion id="tutoriales" titulo="Míralo en pocos minutos" sub="Videos cortos, sin tecnicismos: así de fácil es registrarte, subir tus productos y vender.">
+        <Tutoriales />
+      </Seccion>
+
+      {/* Prueba gratis (el precio va en letra pequeña) */}
+      {planes.some((p) => p.clave === 'gestion') && (() => {
+        const g = planes.find((p) => p.clave === 'gestion'), c = planes.find((p) => p.clave === 'completo'), v = planes.find((p) => p.clave === 'vitrina')
+        const o = ofertaTexto(g), pr = precioTexto(g)
+        const fund = g.precio_fundador != null && Number(g.precio_fundador) < Number(g.precio_mensual) ? Number(g.precio_fundador) : Number(g.precio_mensual)
+        return (
+          <Seccion id="planes" titulo={o.gratis ? 'Pruébalo gratis y cuéntanos cómo te va' : 'Empieza sin riesgo'} sub="Registrarte no cuesta nada. Usa Matriz con tu negocio de verdad y, si te sirve, sigues. Si no, no pasa nada.">
+            <div className="mx-auto max-w-xl rounded-3xl border-2 border-champagne bg-white p-6 shadow-sm">
+              {o.etiqueta && <span className="inline-block rounded-full bg-champagne px-3 py-0.5 text-sm font-bold text-negro">{o.etiqueta}</span>}
+              <h3 className="mt-2 text-3xl font-bold leading-tight">{o.gratis ? `🎁 ${o.gratis}` : g.nombre}</h3>
+              <p className="mt-1 text-lg leading-snug text-tinta/70">Con el plan {g.nombre}: todo incluido, sin límites de prueba.</p>
+              <ul className="mt-4 grid gap-2 text-base leading-snug">
+                {['Sin tarjeta y sin compromiso', 'Si no sigues, tu tienda queda como vitrina gratis y no pierdes tu catálogo', 'Te ayudamos a cargar tus productos', 'Tu tienda en línea, domicilios con mapa y pagos Nequi, Llave y Daviplata', 'Caja, inventario, fiados y reportes desde el celular', g.max_productos ? `Hasta ${g.max_productos.toLocaleString('es-CO')} productos` : 'Productos sin límite'].map((t) => (
+                  <li key={t} className="grid grid-cols-[auto_1fr] gap-2"><span className="font-bold text-esmeralda" aria-hidden="true">✓</span><span>{t}</span></li>
+                ))}
+              </ul>
+              <div className="mt-5"><Boton variante="negro" onClick={() => ir('/registro')} className="w-full">{o.gratis ? 'Quiero probar gratis' : 'Empezar'}</Boton></div>
+              <p className="mt-3 text-center text-sm leading-snug text-tinta/50">{o.gratis ? `Después de la prueba, ${dinero(fund)} al mes${fund < Number(g.precio_mensual) ? ' (precio de fundador: no sube mientras sigas con nosotros)' : ''}. Tú decides si sigues.` : pr.principal}</p>
+            </div>
+            <p className="mx-auto mt-4 max-w-xl text-center text-base leading-snug text-tinta/60">
+              {v && <>¿Prefieres ir despacio? Empieza con una <button onClick={() => ir('/registro')} className="font-semibold underline">vitrina gratis</button>. </>}
+              {c && <>¿Quieres todo? El plan <b>{c.nombre}</b> cuesta {precioTexto(c).principal}.</>}
+            </p>
+            <div className="mt-6 flex justify-center"><a href={enlaceWhatsApp('Hola, quiero probar Matriz gratis y tengo una pregunta')} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[56px] items-center justify-center rounded-2xl border-2 border-esmeralda/40 px-6 text-center text-lg font-semibold leading-tight text-esmeralda">¿Dudas? Escríbenos por WhatsApp</a></div>
+          </Seccion>
+        )
+      })()}
+
+      {/* Tiendas */}
+      {tiendas?.length > 0 && (
+        <Seccion titulo="Negocios que ya venden con Matriz" sub="Tiendas reales, abiertas hoy. Entra a una y mira cómo la verían tus clientes." fondo="bg-white">
+          <div style={cols(3, 270, 12)}>
+            {tiendas.map((t) => (
+              <button key={t.slug} onClick={() => (t.externa && /^https:\/\//.test(t.url || '') ? window.location.assign(t.url) : ir(`/t/${t.slug}`))} className="flex items-center gap-4 rounded-2xl border-2 border-black/5 bg-papel p-4 text-left transition hover:border-oro/40">
+                <div className="flex w-16 shrink-0 justify-center">{t.externa && t.logo_url ? <img src={t.logo_url} alt={t.nombre} className="max-h-14 w-full object-contain" /> : <Logo n={t} tamano={56} />}</div>
+                <div className="min-w-0">
+                  <p className="break-words text-xl font-bold leading-tight">{t.nombre}</p>
+                  <p className="text-base text-tinta/60">{NOMBRE_TIPO[t.tipo] || 'Tienda'}{t.ciudad ? ` · ${t.ciudad}` : ''}</p>
+                </div>
+              </button>
+            ))}
+          </div>
+          <div className="mt-6"><Boton variante="negro" onClick={() => ir('/tiendas')}>Ver todas las tiendas</Boton></div>
+        </Seccion>
+      )}
+
+      {hayTestimonios() && (
+        <Seccion titulo="Lo que dicen quienes ya lo usan"><Testimonios /></Seccion>
+      )}
+
       {/* Muestra del catálogo base (el de Cibus): lo que recibe una tienda nueva al registrarse */}
       {productos?.length > 0 && (
         <Seccion titulo="Tu tienda arranca con productos ya cargados" sub="Ejemplos del catálogo base de Matriz, con nombre, categoría y foto. Tú solo le pones tus precios y empiezas a vender.">
@@ -163,60 +221,6 @@ export default function Portada() {
           </div>
         </Seccion>
       )}
-
-      {/* Tiendas */}
-      {tiendas?.length > 0 && (
-        <Seccion titulo="Tiendas que ya están aquí" fondo="bg-white">
-          <div style={cols(3, 270, 12)}>
-            {tiendas.map((t) => (
-              <button key={t.slug} onClick={() => (t.externa && /^https:\/\//.test(t.url || '') ? window.location.assign(t.url) : ir(`/t/${t.slug}`))} className="flex items-center gap-4 rounded-2xl border-2 border-black/5 bg-papel p-4 text-left transition hover:border-oro/40">
-                <div className="flex w-16 shrink-0 justify-center">{t.externa && t.logo_url ? <img src={t.logo_url} alt={t.nombre} className="max-h-14 w-full object-contain" /> : <Logo n={t} tamano={56} />}</div>
-                <div className="min-w-0">
-                  <p className="break-words text-xl font-bold leading-tight">{t.nombre}</p>
-                  <p className="text-base text-tinta/60">{NOMBRE_TIPO[t.tipo] || 'Tienda'}{t.ciudad ? ` · ${t.ciudad}` : ''}</p>
-                </div>
-              </button>
-            ))}
-          </div>
-          <div className="mt-6"><Boton variante="negro" onClick={() => ir('/tiendas')}>Ver todas las tiendas</Boton></div>
-        </Seccion>
-      )}
-
-      {/* Plan */}
-      {planes.some((p) => p.clave === 'gestion') && (() => {
-        const g = planes.find((p) => p.clave === 'gestion'), pr = precioTexto(g), o = ofertaTexto(g), c = planes.find((p) => p.clave === 'completo'), v = planes.find((p) => p.clave === 'vitrina')
-        return (
-          <Seccion id="planes" titulo="Un plan sencillo y claro" sub="Todo lo que tu negocio necesita para vender en línea y llevar su control, por menos de lo que cuesta un almuerzo al día.">
-            <div className="mx-auto max-w-xl rounded-3xl border-2 border-champagne bg-white p-6 shadow-sm">
-              <span className="inline-block rounded-full bg-champagne px-3 py-0.5 text-sm font-bold text-negro">Recomendado</span>
-              <h3 className="mt-2 text-3xl font-bold leading-tight">{g.nombre}</h3>
-              {o.gratis ? (
-                <>
-                  <p className="mt-2 whitespace-nowrap text-[clamp(1.6rem,8vw,2.25rem)] font-bold leading-tight text-esmeralda">🎁 {o.gratis}</p>
-                  <p className="mt-1 text-xl font-semibold leading-snug text-tinta/80">{o.principal}</p>
-                  {o.detalle && <p className="mt-1 text-base leading-snug text-tinta/60">{o.detalle}</p>}
-                  <p className="mt-3 inline-block rounded-full bg-esmeralda/10 px-3 py-1 text-sm font-semibold text-esmeralda">{o.etiqueta}</p>
-                </>
-              ) : (
-                <>
-                  <p className="mt-1 text-4xl font-bold text-oro-oscuro">{pr.principal}</p>
-                  {pr.detalle && <p className="text-base leading-snug text-tinta/60">{pr.detalle}</p>}
-                </>
-              )}
-              <ul className="mt-4 grid gap-2 text-base leading-snug">
-                {['Tu tienda en línea con catálogo y pedidos', 'Domicilios con mapa y pagos Nequi, Llave y Daviplata', 'Caja, inventario, fiados, compras y reportes', 'Escáner de código de barras con el celular', g.max_productos ? `Hasta ${g.max_productos.toLocaleString('es-CO')} productos` : 'Productos sin límite'].map((t) => (
-                  <li key={t} className="grid grid-cols-[auto_1fr] gap-2"><span className="font-bold text-esmeralda" aria-hidden="true">✓</span><span>{t}</span></li>
-                ))}
-              </ul>
-              <div className="mt-5"><Boton variante="negro" onClick={() => ir('/registro')} className="w-full">Empezar con Gestión</Boton></div>
-            </div>
-            <p className="mx-auto mt-4 max-w-xl text-center text-base leading-snug text-tinta/60">
-              {c && <>¿Quieres todo? El plan <b>{c.nombre}</b> cuesta {precioTexto(c).principal}. </>}
-              {v && <>¿Solo quieres probar? También hay una <button onClick={() => ir('/registro')} className="font-semibold underline">vitrina gratis</button>.</>}
-            </p>
-          </Seccion>
-        )
-      })()}
 
       {/* Cómo funciona */}
       <Seccion titulo="Empieza en tres pasos">
