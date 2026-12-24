@@ -10,6 +10,7 @@ import Modal, { Campo } from './Modal'
 import Miniatura from './Miniatura'
 import ProductoForm from './ProductoForm'
 import ImportarFotos from './ImportarFotos'
+import ProductosDeFotos from './ProductosDeFotos'
 import { esFotoDeTexto } from '../lib/fotoSoloTexto'
 import Repetidos from './Repetidos'
 import CargaMasiva from './CargaMasiva'
@@ -73,6 +74,13 @@ export default function Productos() {
   const [bajando, setBajando] = useState(null)             // { hechas, total } mientras se descarga
   const [avisoBajar, setAvisoBajar] = useState('')
   const [carga, setCarga] = useState(false)
+  const [deFotos, setDeFotos] = useState(false)
+  useEffect(() => {      // «Subir con fotos» desde la lista de pasos del inicio
+    const abrir = () => { try { sessionStorage.removeItem('matriz:abrir-fotos') } catch { /* sin almacenamiento */ } setDeFotos(true) }
+    try { if (sessionStorage.getItem('matriz:abrir-fotos') === '1') abrir() } catch { /* sin almacenamiento */ }
+    window.addEventListener('matriz:abrir-fotos', abrir)
+    return () => window.removeEventListener('matriz:abrir-fotos', abrir)
+  }, [])
   const [base, setBase] = useState(false)
   const [publicar, setPublicar] = usePersistido('productos:publicarLinea', false, true, TREINTA_MIN)
   const dueno = useDueno()
@@ -231,6 +239,11 @@ export default function Productos() {
         )}
       </BarraFija>
 
+      {dueno === true && (
+        <button onClick={() => setDeFotos(true)} className="w-full min-h-12 rounded-xl bg-negro text-champagne ring-1 ring-champagne/40 text-base font-semibold active:opacity-90">
+          📷 Crear productos con fotos
+        </button>
+      )}
       {dueno === true && (
         <button onClick={() => setCarga(true)} className="w-full min-h-12 rounded-xl bg-champagne text-negro text-base font-semibold active:opacity-90">
           Cargar muchos productos de una vez
@@ -477,6 +490,7 @@ export default function Productos() {
       )}
 
       {base && dueno === true && <ProductosBase onCerrar={() => setBase(false)} onGuardado={cargar} />}
+      {deFotos && dueno === true && <ProductosDeFotos onCerrar={() => setDeFotos(false)} onGuardado={cargar} />}
       {carga && dueno === true && <CargaMasiva productos={productos} onCerrar={() => setCarga(false)} onGuardado={cargar} />}
       {verRepetidos && dueno === true && <Repetidos productos={productos} onCerrar={() => setVerRepetidos(false)} onCambio={cargar} />}
 

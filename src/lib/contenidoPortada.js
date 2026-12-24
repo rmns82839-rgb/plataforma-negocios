@@ -14,3 +14,8 @@ export const VIDEOS = [
   { titulo: 'Comparte tu tienda', descripcion: 'Enlace corto, código QR y cartel para el mostrador.', id: '', duracion: '2 min' },
 ]
 export const CANAL_YOUTUBE = ''   // por ejemplo https://www.youtube.com/@matrizcolombia  (vacío = no se muestra el botón)
+
+// Videos de ayuda dentro del panel (botón «Ver cómo» de cada paso). Sin id = el botón no aparece.
+export const AYUDA_PASOS = {
+  datos: '', logo: '', productos: '', fotos: '', publicar: '', compartir: '', venta: '',
+}

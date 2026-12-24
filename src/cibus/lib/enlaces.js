@@ -4,5 +4,5 @@ let slug = null
 export function fijarSlug(s) { slug = s }
 export const slugActual = () => slug
 const base = () => `${window.location.origin}/t/${slug}`
-export const enlaceTienda = () => base()
+export const enlaceTienda = () => `${window.location.origin}/${slug}`      // enlace corto (igual que /t/slug)
 export const enlacePistola = (codigo) => `${base()}/pistola?c=${codigo}`

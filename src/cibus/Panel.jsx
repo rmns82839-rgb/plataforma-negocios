@@ -40,6 +40,7 @@ import MenuDelDia from './components/MenuDelDia'
 import AvisosClientes from './components/AvisosClientes'
 import MusicaAdmin from './components/MusicaAdmin'
 import ResumenSemana from './components/ResumenSemana'
+import PasosTienda from './components/PasosTienda'
 import SonidosAvisos from './components/SonidosAvisos'
 import { limpiarVideosVencidos } from './lib/videoAnuncios'
 import FormasPago from './components/FormasPago'
@@ -425,6 +426,10 @@ function Contenido() {
             )}
           </div>
         ) : null}
+        {dueno === true && !soporte && (activa === 'caja' || activa === 'productos') && !sub && (
+          <PasosTienda onIrA={irA} onIrSub={irASub}
+            onFotos={() => { try { sessionStorage.setItem('matriz:abrir-fotos', '1') } catch { /* sin almacenamiento */ } irA('productos'); window.dispatchEvent(new Event('matriz:abrir-fotos')) }} />
+        )}
         {dueno === true && !soporte && activa === 'caja' && disponible('respaldo', modulos) && !ocultoRespaldo && tocaRespaldo() && !pospuestoHoy() && (
           <div className="rounded-2xl bg-negro ring-1 ring-champagne/30 p-3 grid gap-2">
             <p className="text-sm font-semibold text-champagne">Toca hacer la copia de seguridad</p>
