@@ -8,14 +8,15 @@ import { coincide } from '../lib/buscar'
 import Modal, { Campo } from './Modal'
 import Factura from './Factura'
 import { numeroFactura, subtotalVenta } from '../lib/factura'
-import { useDueno } from '../context/rol'
 import BarraFija from './BarraFija'
 import { leerBorrador, guardarBorrador, DOCE_HORAS } from '../lib/borrador'
+import { pedirDueno } from '../lib/autorizarDueno'
+import { deudaDeLaVenta, recordarReversa, ESTADOS_REVERSA, lineasHistorial } from '../lib/reversasFiado'
+import AccionesReversa from './AccionesReversa'
 import { hayVentaEnCurso, hayCupo, ventaEnEspera, totalAproximado } from '../lib/reversaCaja'
 
 // Lista de ventas del periodo. Desde aquí el dueño puede anular una venta (con motivo).
 export default function VentasLista({ rango }) {
-  const dueno = useDueno()
   const [ventas, setVentas] = useState([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
@@ -27,6 +28,7 @@ export default function VentasLista({ rango }) {
   const [enviando, setEnviando] = useState(false)
   const [facturaId, setFacturaId] = useState(null)
   const [aviso, setAviso] = useState('')
+  const [reversa, setReversa] = useState(null)       // historial de reversa de la venta abierta
 
   const cargar = useCallback(async () => {
     setCargando(true); setError('')
@@ -46,20 +48,38 @@ export default function VentasLista({ rango }) {
   const validas = visibles.filter(v => !v.anulada)
   const total = validas.reduce((s, v) => s + Number(v.total), 0)
 
+  useEffect(() => {
+    setReversa(null)
+    if (!abierta?.id) return
+    supabase.from('reversas').select('*').eq('venta_id', abierta.id).order('creada_en', { ascending: false }).limit(1)
+      .then(({ data }) => setReversa(data?.[0] ?? null))          // sin la migración v62 no hay historial y no pasa nada
+  }, [abierta?.id])
+
   const abrir = (v) => { setAbierta(v); setAnulando(false); setMotivo(''); setErrorAnular('') }
 
   // Reversar: la venta se deshace y sus productos quedan esperando en la caja (en la venta en curso)
   const reversar = async () => {
-    setEnviando(true); setErrorAnular('')
+    setErrorAnular('')
     // Si ya hay una venta abierta en la Caja, la reversada no se mezcla con ella: esa pasa a "en espera"
     if (!hayCupo(leerBorrador('borrador-caja', DOCE_HORAS), leerBorrador('borrador-caja-espera', DOCE_HORAS))) {
-      setEnviando(false)
       return setErrorAnular('Hay 6 ventas abiertas en la Caja. Termina o descarta una y vuelve a reversar.')
     }
+    const deuda = await deudaDeLaVenta(supabase, abierta.id)
+    const auth = await pedirDueno({
+      titulo: `Reversar la factura ${numeroFactura(abierta.numero)}`,
+      texto: deuda
+        ? `Esta venta dejó ${dinero(deuda.monto)} de fiado de ${deuda.cliente}. La deuda no se pierde: queda «en proceso de reversa» y se quita sola cuando cobres la venta de nuevo en la Caja a ese cliente.`
+        : `${dinero(abierta.total)} · el dinero y el stock se devuelven y los productos vuelven a la Caja para cobrarlos bien.`,
+      si: 'Autorizar y reversar',
+    })
+    if (!auth) return
+    setEnviando(true)
     let aparto = false
-    const { data: r, error: err } = await supabase.rpc('reversar_venta', { p_venta_id: abierta.id, p_motivo: motivo.trim() || null })
+    const { data: r, error: err } = await auth.cliente.rpc('reversar_venta', { p_venta_id: abierta.id, p_motivo: motivo.trim() || null })
+    await auth.cerrar()
     setEnviando(false)
     if (err) return setErrorAnular(err.message)
+    recordarReversa(r)
     if (!r?.ropa) {
       const enCurso = leerBorrador('borrador-caja', DOCE_HORAS)
       if (hayVentaEnCurso(enCurso)) {
@@ -91,8 +111,16 @@ export default function VentasLista({ rango }) {
 
   const anular = async () => {
     if (motivo.trim().length < 3) return setErrorAnular('Escribe el motivo de la anulación')
-    setEnviando(true); setErrorAnular('')
-    const { error: err } = await supabase.rpc('anular_venta', { p_venta_id: abierta.id, p_motivo: motivo })
+    setErrorAnular('')
+    const auth = await pedirDueno({
+      titulo: `Anular la factura ${numeroFactura(abierta.numero)}`,
+      texto: 'La venta se anula para siempre y queda en el historial. Si dejó deuda de fiado, esa deuda se quita.',
+      si: 'Autorizar y anular',
+    })
+    if (!auth) return
+    setEnviando(true)
+    const { error: err } = await auth.cliente.rpc('anular_venta', { p_venta_id: abierta.id, p_motivo: motivo })
+    await auth.cerrar()
     setEnviando(false)
     if (err) return setErrorAnular(err.message)
     setAbierta(null)
@@ -198,6 +226,18 @@ export default function VentasLista({ rango }) {
             Ver e imprimir factura
           </button>
 
+          {reversa && (
+            <div className="rounded-xl bg-amber-50 ring-1 ring-amber-200 p-3 space-y-2">
+              <span className={`inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full ${reversa.tipo === 'anulacion' ? 'bg-red-50 text-red-600' : ESTADOS_REVERSA[reversa.estado].clase}`}>
+                {reversa.tipo === 'anulacion' ? 'Anulada' : ESTADOS_REVERSA[reversa.estado].texto}
+              </span>
+              <div className="space-y-0.5">
+                {lineasHistorial(reversa, fechaHora).map((t, n) => <p key={n} className="text-xs text-slate-600 break-words">{t}</p>)}
+              </div>
+              <AccionesReversa reversa={reversa} cliente={abierta.clientes?.nombre} onCambio={() => { setAbierta(null); cargar() }} />
+            </div>
+          )}
+
           {abierta.anulada ? (
             <p className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">
               Anulada el {fechaHora(abierta.anulada_en)}{abierta.anulada_por ? ` por ${abierta.anulada_por}` : ''}. Motivo: {abierta.motivo_anulacion}
@@ -221,7 +261,7 @@ export default function VentasLista({ rango }) {
                 </button>
               </div>
             </div>
-          ) : dueno === true ? (
+          ) : (
             <div className="space-y-3">
               {errorAnular && <p className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">{errorAnular}</p>}
               <button onClick={reversar} disabled={enviando}
@@ -234,8 +274,6 @@ export default function VentasLista({ rango }) {
                 Anular esta venta
               </button>
             </div>
-          ) : (
-            <p className="text-xs text-slate-400 text-center">Solo el dueño puede anular una venta.</p>
           )}
         </Modal>
       )}

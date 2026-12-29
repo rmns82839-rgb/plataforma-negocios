@@ -62,6 +62,7 @@ import InstalarApp from './components/InstalarApp'
 import Icono from './components/Iconos'
 import Marca from './components/Marca'
 import DialogoConfirmar from './components/DialogoConfirmar'
+import PedirDueno from './components/PedirDueno'
 import EstadoConexion from './components/EstadoConexion'
 import { useEsGrande } from './lib/useEsGrande'
 import { cargarConfig, useConfig } from './lib/config'
@@ -516,7 +517,7 @@ export default function Panel({ ctx }) {
   const dueno = ctx.esDueno || ctx.soloLectura
   return (
     <PuertaMfa>
-      <RolContext.Provider value={{ dueno, soporte: ctx.soloLectura }}><Contenido /><DialogoConfirmar /></RolContext.Provider>
+      <RolContext.Provider value={{ dueno, soporte: ctx.soloLectura }}><Contenido /><DialogoConfirmar /><PedirDueno /></RolContext.Provider>
     </PuertaMfa>
   )
 }

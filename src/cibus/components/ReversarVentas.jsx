@@ -4,10 +4,11 @@ import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
 import { dinero } from '../lib/formato'
-import { confirmar } from '../lib/confirmar'
+import { pedirDueno } from '../lib/autorizarDueno'
 import { numeroFactura } from '../lib/factura'
 import { cantidadTexto } from '../lib/cantidadVenta'
 import Miniatura from './Miniatura'
+import { deudaDeLaVenta, recordarReversa } from '../lib/reversasFiado'
 
 const hora = (f) => new Date(f).toLocaleString('es-CO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
 
@@ -29,11 +30,18 @@ export default function ReversarVentas({ dueno, onReversada, onCerrar }) {
   }, [onCerrar])
 
   const reversar = async (v) => {
-    if (!(await confirmar({ titulo: `¿Reversar la factura ${numeroFactura(v.numero)}?`, texto: `${dinero(v.total)} · el dinero y el stock se devuelven y los productos vuelven a la caja para cobrarlos de nuevo.`, si: 'Sí, reversar' }))) return
+    const deuda = await deudaDeLaVenta(supabase, v.id)
+    const texto = deuda
+      ? `Esta venta dejó ${dinero(deuda.monto)} de fiado de ${deuda.cliente}. La deuda no se pierde: queda «en proceso de reversa» y se quita sola cuando cobres la venta de nuevo en la Caja a ese cliente.`
+      : `${dinero(v.total)} · el dinero y el stock se devuelven y los productos vuelven a la caja para cobrarlos de nuevo.`
+    const auth = await pedirDueno({ titulo: `Reversar la factura ${numeroFactura(v.numero)}`, texto, si: 'Autorizar y reversar' })
+    if (!auth) return
     setTrabajando(v.id); setError('')
-    const { data, error: e } = await supabase.rpc('reversar_venta', { p_venta_id: v.id })
+    const { data, error: e } = await auth.cliente.rpc('reversar_venta', { p_venta_id: v.id })
+    await auth.cerrar()
     setTrabajando(null)
     if (e) return setError(e.message)
+    recordarReversa(data)
     onReversada(data)
   }
 

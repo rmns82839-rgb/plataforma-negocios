@@ -1,6 +1,7 @@
 // Cola de cosas hechas sin internet y su subida automática cuando vuelve la conexión.
 // Se sube en orden. Lo que la base rechaza (por ejemplo, sin stock) queda marcado para decidir qué hacer; lo demás sigue.
 import { supabase } from './supabase'
+import { cerrarReversasAlCobrar } from './reversasFiado'
 import { agregarACola, listarCola, quitarDeCola, actualizarEnCola, alCambiarCola, idNuevo, esErrorDeRed } from './offline'
 
 let subiendo = false
@@ -34,8 +35,10 @@ const FALTA_FUNCION = /could not find the function|schema cache|PGRST202|does no
 
 /** Registra una venta de forma segura ante cortes: con clave única, así reintentar no la duplica. Sin migración v33 usa la forma de siempre. */
 export async function registrarVentaSegura(args, clave, fecha) {
-  const r = await supabase.rpc('registrar_venta_offline', { p_clave: clave, p_fecha: fecha, ...args })
-  if (r.error && FALTA_FUNCION.test(`${r.error.message} ${r.error.code}`)) return supabase.rpc('registrar_venta', args)
+  let r = await supabase.rpc('registrar_venta_offline', { p_clave: clave, p_fecha: fecha, ...args })
+  if (r.error && FALTA_FUNCION.test(`${r.error.message} ${r.error.code}`)) r = await supabase.rpc('registrar_venta', args)
+  // Si esta venta reemplaza una reversada del mismo cliente, se cierra esa reversa (la deuda vieja se quita sin perder nada)
+  if (!r.error && r.data && args?.p_cliente_id) cerrarReversasAlCobrar(args.p_cliente_id, r.data).catch(() => {})
   return r
 }
 

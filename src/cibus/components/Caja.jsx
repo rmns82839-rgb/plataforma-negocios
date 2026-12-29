@@ -33,6 +33,8 @@ import Miniatura from './Miniatura'
 import { encolarVenta, registrarVentaSegura } from '../lib/sincronizar'
 import DialogoAgotado from './DialogoAgotado'
 import ReversarVentas from './ReversarVentas'
+import { pedirDueno } from '../lib/autorizarDueno'
+import { deudaDeLaVenta, recordarReversa } from '../lib/reversasFiado'
 import { leerAgotado, lineasDeReverso } from '../lib/autorizar'
 import { esErrorDeRed, idNuevo } from '../lib/offline'
 import { actualizarCatalogo, productoPorCodigo, buscarPorNombre, productosPorIds, descontarStockLocal } from '../lib/catalogoLocal'
@@ -651,9 +653,19 @@ export default function Caja() {
                 </button>
                 {!ultima.pendiente && ultima.id && (
                   <button onClick={async () => {
-                      if (!(await confirmar({ titulo: '¿Reversar esta venta?', texto: 'Se devuelve el dinero y el stock, y sus productos vuelven a la caja.', si: 'Sí, reversar' }))) return
-                      const { data, error } = await supabase.rpc('reversar_venta', { p_venta_id: ultima.id })
+                      const deuda = await deudaDeLaVenta(supabase, ultima.id)
+                      const auth = await pedirDueno({
+                        titulo: '¿Reversar esta venta?',
+                        texto: deuda
+                          ? `Dejó ${dinero(deuda.monto)} de fiado de ${deuda.cliente}. La deuda no se pierde: queda «en proceso de reversa» y se quita sola cuando cobres la venta de nuevo a ese cliente.`
+                          : 'Se devuelve el dinero y el stock, y sus productos vuelven a la caja.',
+                        si: 'Autorizar y reversar',
+                      })
+                      if (!auth) return
+                      const { data, error } = await auth.cliente.rpc('reversar_venta', { p_venta_id: ultima.id })
+                      await auth.cerrar()
                       if (error) return setAviso({ tipo: 'error', texto: error.message })
+                      recordarReversa(data)
                       alReversar(data)
                     }}
                     className="col-span-2 h-11 rounded-xl bg-white ring-1 ring-red-200 text-red-600 text-sm font-semibold active:bg-red-50">

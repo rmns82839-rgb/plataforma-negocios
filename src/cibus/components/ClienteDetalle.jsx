@@ -10,6 +10,9 @@ import ClienteForm from './ClienteForm'
 import PrestamoRapido from './PrestamoRapido'
 import PrepagoCliente from './PrepagoCliente'
 import ComprasCliente from './ComprasCliente'
+import AvisoReversasFiado from './AvisoReversasFiado'
+import HistorialReversas from './HistorialReversas'
+import { pedirDueno } from '../lib/autorizarDueno'
 import { Desplegable } from './BarraFija'
 import CorregirMovimiento from './CorregirMovimiento'
 import { alCambiarCola, encolarAccion, listarCola, registrarAccionSegura } from '../lib/sincronizar'
@@ -37,6 +40,11 @@ export default function ClienteDetalle({ cliente: inicial, onCerrar, onCambio })
   const [guardandoAnt, setGuardandoAnt] = useState(false)
   const dueno = useDueno()
   const cfg = useConfig()
+  const [descTxt, setDescTxt] = useState('')            // descuento a la deuda (solo con usuario y contraseña del dueño)
+  const [descNota, setDescNota] = useState('')
+  const [errorDesc, setErrorDesc] = useState('')
+  const [dandoDesc, setDandoDesc] = useState(false)
+  const [version, setVersion] = useState(0)             // sube cuando cambia algo del historial de reversas
   const [mora, setMora] = useState(null)       // { vencido, dias_atraso, recargo } si hay deuda vencida
   const [cobrandoMora, setCobrandoMora] = useState(false)
   const [errorMora, setErrorMora] = useState('')
@@ -195,6 +203,32 @@ export default function ClienteDetalle({ cliente: inicial, onCerrar, onCambio })
     cerrar()
   }
 
+  const refrescarFicha = async () => {
+    const { data } = await supabase.from('clientes_saldo').select('*').eq('id', cliente.id).single()
+    if (data) setCliente(data)
+    await cargarMovs(); setVersion(v => v + 1); onCambio?.()
+  }
+
+  const darDescuento = async () => {
+    const monto = aNumero(descTxt)
+    if (!(monto > 0)) return setErrorDesc('Escribe el valor del descuento')
+    if (monto > saldoVisible) return setErrorDesc(`El descuento no puede ser mayor que la deuda (${dinero(saldoVisible)})`)
+    setErrorDesc('')
+    const auth = await pedirDueno({
+      titulo: `Descuento de ${dinero(monto)} a ${cliente.nombre}`,
+      texto: `Lo que debe baja de ${dinero(saldoVisible)} a ${dinero(saldoVisible - monto)}. No cuenta como plata cobrada y queda en el historial.`,
+      si: 'Autorizar el descuento',
+    })
+    if (!auth) return
+    setDandoDesc(true)
+    const { error } = await auth.cliente.rpc('registrar_descuento', { p_cliente_id: cliente.id, p_monto: monto, p_nota: descNota.trim() || null })
+    await auth.cerrar()
+    setDandoDesc(false)
+    if (error) return setErrorDesc(error.message)
+    setDescTxt(''); setDescNota('')
+    await refrescarFicha()
+  }
+
   const abrirPago = (f) => { setPagando(f); setPagoTxt(String(f.pendiente)); setPagoMetodo('efectivo'); setErrorPago('') }
   const pagarFactura = async () => {
     const monto = aNumero(pagoTxt)
@@ -275,6 +309,8 @@ export default function ClienteDetalle({ cliente: inicial, onCerrar, onCambio })
         )}
         {avisoOff && <p className="text-sm text-marca bg-lima/20 rounded-lg px-3 py-2">{avisoOff}</p>}
       </div>
+      <AvisoReversasFiado clienteId={cliente.id} onCambio={refrescarFicha} />
+      <HistorialReversas cliente={cliente} version={version} onCambio={refrescarFicha} />
       <PrepagoCliente cliente={cliente} onCambio={onCambio} />
       <Desplegable titulo="Historial de compras" nota="Productos, fecha y hora de cada compra">
         <ComprasCliente cliente={cliente} estados={estadosVenta} />
@@ -382,6 +418,18 @@ export default function ClienteDetalle({ cliente: inicial, onCerrar, onCambio })
             </button>
           </div>
           {errorAbono && <p className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">{errorAbono}</p>}
+          <Desplegable titulo="Dar un descuento a la deuda" nota="Pide usuario y contraseña del dueño · no cuenta como plata cobrada">
+            <div className="grid grid-cols-1 gap-2">
+              <input value={descTxt} onChange={e => setDescTxt(e.target.value)} inputMode="numeric" placeholder="Valor del descuento" className={claseInput} />
+              <input value={descNota} onChange={e => setDescNota(e.target.value)} placeholder="Motivo (pronto pago, acuerdo…)" className={claseInput} />
+              <button onClick={darDescuento} disabled={dandoDesc}
+                className="min-h-12 rounded-xl bg-negro text-champagne font-semibold disabled:opacity-40 active:opacity-90">
+                {dandoDesc ? '…' : 'Dar descuento'}
+              </button>
+              <p className="text-xs text-slate-400 break-words">Baja lo que debe empezando por las facturas más viejas. Si además paga algo, registra primero el abono.</p>
+              {errorDesc && <p className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2 break-words">{errorDesc}</p>}
+            </div>
+          </Desplegable>
         </div>
       )}
 

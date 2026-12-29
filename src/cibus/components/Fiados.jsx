@@ -12,7 +12,8 @@ import ClienteDetalle from './ClienteDetalle'
 import PrestamoRapido from './PrestamoRapido'
 import PrestamosRapidos from './PrestamosRapidos'
 import { useDueno } from '../context/rol'
-import BarraFija from './BarraFija'
+import BarraFija, { Desplegable } from './BarraFija'
+import AvisoReversasFiado from './AvisoReversasFiado'
 
 const FILTROS = [
   { id: 'deben',    texto: 'Con deuda' },
@@ -119,13 +120,14 @@ export default function Fiados() {
       <input value={texto} onChange={e => setTexto(e.target.value)}
              placeholder="Buscar por nombre, documento o teléfono" className={claseInput} />
 
+      <Desplegable titulo="Filtros y orden" nota={`${FILTROS.find(f => f.id === filtro)?.texto} · ${ORDENES.find(o => o[0] === orden)?.[1]}`}>
       <div className="grid grid-cols-3 gap-2">
         {FILTROS.map(f => (
           <button key={f.id} onClick={() => setFiltro(f.id)}
             className={`h-10 rounded-xl text-xs font-medium ${
               filtro === f.id
                 ? (f.id === 'vencidos' ? 'bg-red-500 text-white' : 'bg-marca text-white')
-                : 'bg-white text-slate-600 shadow-sm'}`}>
+                : 'bg-slate-100 text-slate-600'}`}>
             {f.texto}{cuenta[f.id] != null ? ` (${cuenta[f.id]})` : ''}
           </button>
         ))}
@@ -133,7 +135,7 @@ export default function Fiados() {
       <div className="grid grid-cols-3 gap-2" role="group" aria-label="Orden de la lista">
         {ORDENES.map(([id, t]) => (
           <button key={id} onClick={() => setOrden(id)} aria-pressed={orden === id}
-            className={`h-9 rounded-xl text-xs font-medium ${orden === id ? 'bg-negro text-champagne' : 'bg-white text-slate-500 shadow-sm'}`}>{t}</button>
+            className={`h-9 rounded-xl text-xs font-medium ${orden === id ? 'bg-negro text-champagne' : 'bg-slate-100 text-slate-500'}`}>{t}</button>
         ))}
       </div>
       <p className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11px] text-slate-400">
@@ -141,9 +143,12 @@ export default function Fiados() {
         <span><i className="inline-block w-2 h-2 rounded-full bg-amber-400 align-middle" /> Abonó</span>
         <span><i className="inline-block w-2 h-2 rounded-full bg-emerald-500 align-middle" /> Pagado</span>
       </p>
+      </Desplegable>
       </BarraFija>
 
       {error && <p className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">{error}</p>}
+
+      <AvisoReversasFiado />
 
       {cargando ? (
         <p className="text-center text-sm text-slate-400 py-8">Cargando…</p>
