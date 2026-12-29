@@ -1,5 +1,5 @@
 /* Tema "Neo": catálogo público oscuro, tecnológico y premium (vidrio + brillo neón).
-   Se enciende/apaga con TEMA_NEO en lib/catalogoOpciones.js. Solo afecta al catálogo de tienda. */
+   Se escoge por tienda (lib/temas.js): solo celulares y tecnología lo traen por defecto. Afecta al catálogo y a sus hojas. */
 
 .neo-fondo {
   --neo: 56 189 248;           /* cian eléctrico */
@@ -89,3 +89,61 @@
 @media (prefers-reduced-motion: reduce) {
   .neo-escenario::after { display: none }
 }
+
+/* ===== Hojas (detalle de producto, carrito y pedido) en tema Neo =====
+   Todo lo que se dibuja dentro de la hoja con colores claros de la tienda se traduce aquí a vidrio oscuro,
+   así los componentes de adentro (datos, pago, entrega…) no hay que tocarlos uno por uno. */
+.neo-fondo-hoja { background: rgb(2 6 16 / .72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.neo-hoja {
+  --neo: 56 189 248; --neo-2: 99 102 241;
+  color: #e6f1ff; color-scheme: dark;
+  background:
+    radial-gradient(520px 320px at 8% 0%, rgb(var(--neo) / .16), transparent 65%),
+    radial-gradient(480px 360px at 100% 40%, rgb(var(--neo-2) / .14), transparent 65%),
+    linear-gradient(#0a1428, #060d1c);
+  box-shadow: 0 -12px 50px -10px rgb(var(--neo) / .28), inset 0 1px 0 rgb(125 211 252 / .35);
+}
+.neo-hoja .neo-hoja-cabeza { background: rgb(8 16 34 / .92); }
+.neo-hoja .neo-hoja-titulo { color: #e0f2fe; }
+.neo-hoja .neo-hoja-cerrar { background: rgb(255 255 255 / .08); color: #bae6fd; box-shadow: inset 0 0 0 1px rgb(var(--neo) / .35); }
+
+/* superficies claras → vidrio */
+.neo-hoja .bg-white, .neo-hoja .bg-slate-50 { background: rgb(255 255 255 / .06); }
+.neo-hoja .bg-slate-100, .neo-hoja .bg-slate-200 { background: rgb(255 255 255 / .08); }
+.neo-hoja .active\:bg-slate-200:active { background: rgb(255 255 255 / .16); }
+.neo-hoja .shadow-sm { box-shadow: none; }
+.neo-hoja .ring-slate-200, .neo-hoja .ring-slate-100 { --tw-ring-color: rgb(var(--neo) / .25); }
+.neo-hoja .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: rgb(var(--neo) / .18); }
+.neo-hoja .border-slate-200, .neo-hoja .border-slate-100, .neo-hoja .border-slate-300 { border-color: rgb(var(--neo) / .28); }
+/* la foto del producto sigue sobre fondo claro para que no se vea pegada */
+.neo-hoja img { border-radius: inherit; }
+.neo-hoja .neo-foto { background: #fff; }
+
+/* textos */
+.neo-hoja .text-slate-300, .neo-hoja .text-slate-400, .neo-hoja .text-slate-500 { color: rgb(186 214 240 / .72); }
+.neo-hoja .text-slate-600, .neo-hoja .text-slate-700, .neo-hoja .text-slate-800, .neo-hoja .text-slate-900, .neo-hoja .text-negro, .neo-hoja .text-negro\/80 { color: #e6f1ff; }
+.neo-hoja .text-marca, .neo-hoja .text-oro-oscuro, .neo-hoja .text-cibus, .neo-hoja .text-cibus-oscuro { color: #7dd3fc; }
+.neo-hoja .text-naranja-oscuro { color: #fdba74; }
+.neo-hoja .text-red-600, .neo-hoja .text-red-700 { color: #fda4af; }
+.neo-hoja .bg-red-50 { background: rgb(244 63 94 / .14); }
+.neo-hoja .bg-naranja\/10 { background: rgb(251 146 60 / .14); }
+.neo-hoja .bg-champagne\/20, .neo-hoja .bg-champagne\/30 { background: rgb(var(--neo) / .12); }
+.neo-hoja .bg-champagne\/20, .neo-hoja .bg-champagne\/30 { color: #e6f1ff; }
+.neo-hoja .bg-lima\/20 { background: rgb(var(--neo) / .14); }
+
+/* botones principales y elegidos */
+.neo-hoja .bg-cibus, .neo-hoja .bg-marca {
+  background: linear-gradient(135deg, #38bdf8 0%, #2563eb 60%, #4f46e5 100%); color: #fff;
+  box-shadow: 0 8px 22px -6px rgb(37 99 235 / .75), inset 0 1px 0 rgb(255 255 255 / .35);
+}
+.neo-hoja .active\:bg-marca-oscuro:active, .neo-hoja .active\:opacity-90:active { filter: brightness(.9); }
+.neo-hoja .bg-white.text-cibus { background: rgb(var(--neo) / .2); color: #e0f2fe; box-shadow: inset 0 0 0 1px rgb(var(--neo) / .55); }   /* opción elegida del selector */
+.neo-hoja .bg-cibus\/10 { background: rgb(var(--neo) / .12); }
+
+/* campos de texto */
+.neo-hoja input, .neo-hoja select, .neo-hoja textarea {
+  background: rgb(255 255 255 / .06); color: #fff; border-color: rgb(125 211 252 / .3);
+}
+.neo-hoja input::placeholder, .neo-hoja textarea::placeholder { color: rgb(186 214 240 / .55); }
+.neo-hoja input:focus, .neo-hoja select:focus, .neo-hoja textarea:focus { outline: none; border-color: rgb(var(--neo) / .85); box-shadow: 0 0 0 4px rgb(var(--neo) / .18); }
+.neo-hoja button:disabled { opacity: .35; }

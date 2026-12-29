@@ -52,9 +52,11 @@ import { mejorPromo, promoVisible } from '../lib/promos'
 import CategoriasImagen from './CategoriasImagen'
 import TarjetaNeo from './TarjetaNeo'
 import '../neo.css'
+import '../temas.css'
 import MasVendidos from './MasVendidos'
 import FranjaConfianza from './FranjaConfianza'
-import { TEMA_NEO, CATEGORIAS_CON_IMAGEN, AGREGAR_EN_TARJETA, BARRA_CARRITO, MAS_VENDIDOS, MOSTRAR_AHORRO, REPETIR_PEDIDO, FRANJA_CONFIANZA, BARRA_ENVIO_GRATIS } from '../lib/catalogoOpciones'
+import { useTema } from '../lib/temas'
+import { CATEGORIAS_CON_IMAGEN, AGREGAR_EN_TARJETA, BARRA_CARRITO, MAS_VENDIDOS, MOSTRAR_AHORRO, REPETIR_PEDIDO, FRANJA_CONFIANZA, BARRA_ENVIO_GRATIS } from '../lib/catalogoOpciones'
 
 const PAGINA_CATALOGO = 60   // tarjetas por tanda: el catálogo puede tener miles de productos
 
@@ -98,7 +100,7 @@ function Detalle({ producto: p, sugeridos, onVerOtro, onAgregar, onCerrar }) {
   }
 
   return (
-    <Modal titulo={p.nombre} onCerrar={onCerrar} ancho="max-w-md lg:max-w-4xl">
+    <Modal titulo={p.nombre} onCerrar={onCerrar} ancho="max-w-md lg:max-w-4xl" tema={temaId}>
       <div className="grid gap-4 lg:grid-cols-2 lg:gap-8 lg:items-start">
       <Carrusel imagenes={p.imagenes ?? []} alt={p.nombre} />
       <div className="space-y-4">
@@ -172,17 +174,18 @@ function Detalle({ producto: p, sugeridos, onVerOtro, onAgregar, onCerrar }) {
 }
 
 function AgregarTarjeta({ p, linea, onAgregar, onCambiar }) {
-  if (!p.disponible) return <div className="p-2 pt-0"><button disabled className={`w-full h-10 rounded-xl text-sm font-medium ${TEMA_NEO ? 'bg-white/5 text-slate-500' : 'bg-slate-100 text-slate-400'}`}>Agotado</button></div>
+  const { neo } = useTema()
+  if (!p.disponible) return <div className="p-2 pt-0"><button disabled className={`w-full h-10 rounded-xl text-sm font-medium ${neo ? 'bg-white/5 text-slate-500' : 'bg-slate-100 text-slate-400'}`}>Agotado</button></div>
   return (
     <div className="p-2.5 pt-1">
       {linea ? (
-        <div className={`grid grid-cols-[2.5rem_1fr_2.5rem] items-center h-10 rounded-xl ${TEMA_NEO ? 'neo-paso' : 'bg-cibus/10 ring-1 ring-cibus/30'}`}>
-          <button onClick={() => onCambiar(-1)} aria-label="Quitar uno" className={`h-10 text-xl rounded-l-xl ${TEMA_NEO ? 'text-sky-200 active:bg-white/10' : 'text-cibus active:bg-cibus/10'}`}>−</button>
-          <span className={`text-center text-sm font-semibold ${TEMA_NEO ? 'text-white' : 'text-cibus-oscuro'}`}>{textoCantidad(linea)}</span>
-          <button onClick={() => onCambiar(1)} aria-label="Agregar uno más" className={`h-10 text-xl rounded-r-xl ${TEMA_NEO ? 'text-sky-200 active:bg-white/10' : 'text-cibus active:bg-cibus/10'}`}>+</button>
+        <div className={`grid grid-cols-[2.5rem_1fr_2.5rem] items-center h-10 rounded-xl ${neo ? 'neo-paso' : 'bg-cibus/10 ring-1 ring-cibus/30'}`}>
+          <button onClick={() => onCambiar(-1)} aria-label="Quitar uno" className={`h-10 text-xl rounded-l-xl ${neo ? 'text-sky-200 active:bg-white/10' : 'text-cibus active:bg-cibus/10'}`}>−</button>
+          <span className={`text-center text-sm font-semibold ${neo ? 'text-white' : 'text-cibus-oscuro'}`}>{textoCantidad(linea)}</span>
+          <button onClick={() => onCambiar(1)} aria-label="Agregar uno más" className={`h-10 text-xl rounded-r-xl ${neo ? 'text-sky-200 active:bg-white/10' : 'text-cibus active:bg-cibus/10'}`}>+</button>
         </div>
       ) : (
-        <button onClick={onAgregar} className={`w-full h-10 rounded-xl text-sm font-semibold ${TEMA_NEO ? 'neo-btn' : 'bg-cibus text-white active:opacity-80'}`}>Agregar</button>
+        <button onClick={onAgregar} className={`w-full h-10 rounded-xl text-sm font-semibold ${neo ? 'neo-btn' : 'bg-cibus text-white active:opacity-80'}`}>Agregar</button>
       )}
     </div>
   )
@@ -205,6 +208,7 @@ const guardarUltimo = (v) => { try { localStorage.setItem(CLAVE_ULTIMO, JSON.str
 
 export default function TiendaPublica() {
   const negocio = useNegocioPublico()
+  const { id: temaId, neo } = useTema()
   const WHATSAPP = soloDigitos(negocio?.whatsapp) || WHATSAPP_ENV   // el del negocio manda; si no, el de la configuración
   const [productos, setProductos] = useState([])
   const [cargando, setCargando] = useState(true)
@@ -479,18 +483,18 @@ export default function TiendaPublica() {
   }
 
   return (
-    <div className={TEMA_NEO ? 'neo-fondo' : ''}>
+    <div className={neo ? 'neo-fondo' : `tema-${temaId} tema-pagina`}>
     <CabeceraPublica tema="tienda" fotos={fotosPortada} subtitulo="Tienda en línea · pide por WhatsApp" />
     <div className="neo-contenedor max-w-md sm:max-w-3xl lg:max-w-6xl mx-auto p-4 lg:px-8 lg:pt-8 space-y-4 lg:space-y-6">
       {!texto.trim() && <BarraCuenta cuenta={cta} onRegistrar={() => setRegistro({ paso: 0 })} onAbrir={() => setVerCuenta(true)} onTerminar={() => setRegistro({ paso: 1 })} />}
       <div ref={refBuscador} className="max-w-2xl mx-auto w-full">
-        <input value={texto} onChange={e => setTexto(e.target.value)} placeholder="Buscar un producto" aria-label="Buscar un producto" className={TEMA_NEO ? 'neo-input' : claseInput} />
+        <input value={texto} onChange={e => setTexto(e.target.value)} placeholder="Buscar un producto" aria-label="Buscar un producto" className={neo ? 'neo-input' : claseInput} />
       </div>
       {!cargando && categoria === 'todas' && !texto.trim() && !soloOfertas && habituales.length > 0 && (
         <PideloOtraVez productos={habituales} lineas={lineasPorId} porPeso={sueltoPorPeso} onVer={abrir} onAgregar={agregarRapido} onCambiar={(id, d) => { const p = productos.find(x => x.id === id); if (p) cambiar(id, d * paso_(p.unidad)) }} />
       )}
       {CATEGORIAS_CON_IMAGEN && !cargando && categoria === 'todas' && !texto.trim() && !soloOfertas && (
-        <CategoriasImagen productos={productos} onElegir={elegirCategoria} neo={TEMA_NEO} />
+        <CategoriasImagen productos={productos} onElegir={elegirCategoria} tema={temaId} />
       )}
       <div className="flex items-center gap-2">
         <div className="flex-1 min-w-0">{FRANJA_CONFIANZA && <Revelar><FranjaConfianza negocio={negocio} porDistancia={domCfg?.modo === 'km'} /></Revelar>}</div>
@@ -550,13 +554,13 @@ export default function TiendaPublica() {
       ) : (
         <div className="space-y-3">
         <div className="grid grid-cols-[1fr_auto] gap-3 items-center">
-          <TituloSeccion className={`justify-self-start ${categoria === 'todas' ? '' : 'capitalize'} ${TEMA_NEO ? 'neo-titulo' : ''}`}>{categoria === 'todas' ? 'Todos los productos' : categoria}</TituloSeccion>
-          <span className={`text-xs ${TEMA_NEO ? 'neo-texto-suave' : 'text-slate-500'}`}>{visibles.length} {visibles.length === 1 ? 'producto' : 'productos'}</span>
+          <TituloSeccion className={`justify-self-start ${categoria === 'todas' ? '' : 'capitalize'} ${neo ? 'neo-titulo' : ''}`}>{categoria === 'todas' ? 'Todos los productos' : categoria}</TituloSeccion>
+          <span className={`text-xs ${neo ? 'neo-texto-suave' : 'text-slate-500'}`}>{visibles.length} {visibles.length === 1 ? 'producto' : 'productos'}</span>
         </div>
         <ul id="lista-productos" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 lg:gap-5 scroll-mt-4">
           {visibles.slice(0, mostrar).map((p, i) => (
             <li key={p.id} className="flex flex-col">
-              {TEMA_NEO ? (
+              {neo ? (
                 <TarjetaNeo p={p} indice={i} href={rutaProducto(p)} onAbrir={() => abrir(p)}
                   oferta={p.disponible && idsOferta.has(p.id) ? enOferta.find(d => d.id === p.id) : undefined}
                   cantidadTxt={lineasPorId.has(p.id) ? textoCantidad(lineasPorId.get(p.id)) : null}
@@ -567,7 +571,7 @@ export default function TiendaPublica() {
                     onAgregar={() => (sueltoPorPeso(p) ? abrir(p) : agregarRapido(p))} onCambiar={(d) => cambiar(p.id, d * paso_(p.unidad))} />} />
               ) : (
               <Revelar retraso={(i % 4) * 60} className="flex-1 flex flex-col">
-              <div className="flex-1 flex flex-col bg-white rounded-3xl shadow-sm ring-1 ring-negro/5 overflow-hidden transition duration-300 hover:shadow-xl hover:-translate-y-0.5 active:scale-[.99]">
+              <div className="tarjeta-prod flex-1 flex flex-col bg-white rounded-3xl shadow-sm ring-1 ring-negro/5 overflow-hidden transition duration-300 hover:shadow-xl hover:-translate-y-0.5 active:scale-[.99]">
               <a href={rutaProducto(p)} onClick={(e) => { e.preventDefault(); abrir(p) }}
                  className="group block flex-1 active:opacity-80">
                 <div className={`aspect-square bg-white relative overflow-hidden ${lineasPorId.has(p.id) ? 'ring-2 ring-inset ring-cibus/60' : ''}`}>
@@ -611,9 +615,9 @@ export default function TiendaPublica() {
         </ul>
         {visibles.length > mostrar && (
           <div className="grid gap-2 pt-2">
-            <p className={`text-center text-sm ${TEMA_NEO ? 'neo-texto-suave' : 'text-slate-500'}`}>Mostrando {mostrar} de {visibles.length} productos</p>
+            <p className={`text-center text-sm ${neo ? 'neo-texto-suave' : 'text-slate-500'}`}>Mostrando {mostrar} de {visibles.length} productos</p>
             <button type="button" onClick={() => setMostrar(m => m + PAGINA_CATALOGO)}
-              className={`w-full min-h-14 rounded-2xl text-base font-semibold ${TEMA_NEO ? 'neo-btn' : 'bg-cibus text-white active:opacity-80'}`}>Ver más productos</button>
+              className={`w-full min-h-14 rounded-2xl text-base font-semibold ${neo ? 'neo-btn' : 'bg-cibus text-white active:opacity-80'}`}>Ver más productos</button>
           </div>
         )}
         </div>
@@ -628,13 +632,13 @@ export default function TiendaPublica() {
         sugeridos={sugeridosDe(productos, detalle)} onVerOtro={(id) => { const x = productos.find(q => q.id === id); if (x) abrir(x) }} />}
 
       {verPedido && (
-        <Modal titulo={unPaso ? 'Tu pedido' : paso === 'pedido' ? 'Paso 1 de 2 · Tu pedido' : 'Paso 2 de 2 · Tus datos'} onCerrar={() => setVerPedido(false)}>
+        <Modal tema={temaId} titulo={unPaso ? 'Tu pedido' : paso === 'pedido' ? 'Paso 1 de 2 · Tu pedido' : 'Paso 2 de 2 · Tus datos'} onCerrar={() => setVerPedido(false)}>
           {mostrarItems && (
             <>
               <ul className="divide-y divide-slate-100">
                 {cuenta.detalle.map(l => (
                   <li key={l.producto.id} className="py-3 grid grid-cols-[4rem_1fr_auto] gap-x-3 gap-y-2 items-center">
-                    <div className="row-span-2 grid h-16 w-16 place-items-center overflow-hidden rounded-xl bg-slate-50">
+                    <div className="row-span-2 grid h-16 w-16 place-items-center overflow-hidden rounded-xl bg-slate-50 neo-foto">
                       {l.producto.imagenes?.[0]
                         ? <img src={l.producto.imagenes[0]} alt="" loading="lazy" className="h-full w-full object-contain" />
                         : <span aria-hidden="true" className="text-2xl opacity-40">🛒</span>}

@@ -18,7 +18,9 @@ import Modal from './Modal'
 import Carrusel from './Carrusel'
 import { fotosDe } from '../lib/fotos'
 import { rutaPrenda, idDeLaDireccion } from '../lib/tiendaUrl'
+import '../temas.css'
 import CabeceraPublica from './CabeceraPublica'
+import { useTema } from '../lib/temas'
 import { useCopiado, textoCopiar } from '../lib/useCopiado'
 import FiltroCategorias from './FiltroCategorias'
 import OfertasPublicas from './OfertasPublicas'
@@ -44,6 +46,7 @@ const sugeridosDe = (prendas, actual) => {
 const enlacePrenda = (p) => `${window.location.origin}${rutaPrenda(p)}`
 
 function DetallePrenda({ prenda, promos, sugeridos, onVerOtro, onAgregar, onCerrar }) {
+  const { id: t0 } = useTema(), temaPrenda = t0 === 'neo' ? 'clasico' : t0      // el catálogo de ropa aún no tiene la versión oscura
   const promo = mejorPromoPrenda(promos, prenda, 1)
   const nxm = promos.find(p => p.tipo === 'nxm' && mejorPromoPrenda([p], prenda, p.lleva))
   const [varId, setVarId] = useState('')
@@ -59,7 +62,7 @@ function DetallePrenda({ prenda, promos, sugeridos, onVerOtro, onAgregar, onCerr
   }
 
   return (
-    <Modal titulo={prenda.nombre} onCerrar={onCerrar} ancho="max-w-md lg:max-w-4xl">
+    <Modal tema={temaPrenda} titulo={prenda.nombre} onCerrar={onCerrar} ancho="max-w-md lg:max-w-4xl">
       <div className="grid gap-4 lg:grid-cols-2 lg:gap-8 lg:items-start">
       <Carrusel imagenes={fotosDe(prenda)} alt={prenda.nombre} />
       <div className="space-y-4">
@@ -119,6 +122,7 @@ const textoDomicilio = (dom, base) =>
   (dom == null ? '' : dom === 0 ? '\nDomicilio: gratis' : `\nDomicilio: ${dinero(dom)}\nTotal con domicilio: ${dinero(base + dom)}`)
 
 export default function CatalogoPublico() {
+  const { id: t0 } = useTema(), temaId = t0 === 'neo' ? 'clasico' : t0
   const negocio = useNegocioPublico()
   const WHATSAPP = soloDigitos(negocio?.whatsapp) || WHATSAPP_ENV   // el del negocio manda; si no, el de la configuración
   const [prendas, setPrendas] = useState([])
@@ -294,7 +298,7 @@ export default function CatalogoPublico() {
   }
 
   return (
-    <>
+    <div className={`tema-${temaId} tema-pagina`}>
     <CabeceraPublica subtitulo="Catálogo de ropa · pide por WhatsApp" />
     <div className="max-w-md sm:max-w-3xl lg:max-w-6xl mx-auto p-4 lg:px-8 lg:pt-8 space-y-4 lg:space-y-6">
       <div ref={refBuscador} className="max-w-2xl mx-auto w-full">
@@ -400,7 +404,7 @@ export default function CatalogoPublico() {
         sugeridos={sugeridosDe(prendas, detalle)} onVerOtro={(id) => { const x = prendas.find(q => q.id === id); if (x) abrirDetalle(x) }} />}
 
       {verPedido && (
-        <Modal titulo={paso === 'pedido' ? 'Tu pedido' : 'Tus datos'} onCerrar={() => setVerPedido(false)}>
+        <Modal tema={temaId} titulo={paso === 'pedido' ? 'Tu pedido' : 'Tus datos'} onCerrar={() => setVerPedido(false)}>
           {paso === 'pedido' ? (
             <>
               <ul className="divide-y divide-slate-100">
@@ -499,6 +503,6 @@ export default function CatalogoPublico() {
       onOfertas={() => (enOferta.length ? verTodasOfertas() : window.scrollTo({ top: 0, behavior: 'smooth' }))}
       onContacto={() => document.getElementById('contacto')?.scrollIntoView({ behavior: 'smooth' })} />
     <PiePublico whatsapp={WHATSAPP} />
-    </>
+    </div>
   )
 }

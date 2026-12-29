@@ -49,13 +49,13 @@ export default function Carrusel({ imagenes, alt }) {
       <div
         ref={ref}
         onScroll={alDesplazar}
-        className="flex overflow-x-auto snap-x snap-mandatory aspect-square rounded-2xl bg-slate-100
+        className="flex overflow-x-auto snap-x snap-mandatory aspect-square rounded-2xl bg-slate-100 neo-foto
                    [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {imagenes.map((src, i) => (
           <img key={src} src={src} alt={`${alt} ${i + 1}`} draggable={false}
                loading={i === 0 ? 'eager' : 'lazy'}
-               className="w-full h-full shrink-0 snap-center object-contain bg-white" />
+               className="w-full h-full shrink-0 snap-center object-contain bg-white neo-foto" />
         ))}
       </div>
 

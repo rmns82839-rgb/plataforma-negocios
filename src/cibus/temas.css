@@ -1,0 +1,49 @@
+/* Temas claros de la tienda pública (Neo, el oscuro, vive en neo.css).
+   Se activan con la clase «tema-<nombre>» que ponen la página y las hojas (carrito, detalle).
+   Solo cambian fondo, esquinas, tipografía de títulos y acentos: los colores de marca de cada tienda se respetan. */
+
+.tema-pagina { min-height: 100vh; background: var(--t-fondo, #f7f4ec); }
+.tema-hoja { background: var(--t-hoja, #fff); }
+.tema-hoja .sticky.bg-white\/95 { background: color-mix(in srgb, var(--t-hoja, #fff) 94%, transparent); }
+
+/* ---------- Clásico ---------- */
+.tema-clasico { --t-fondo: #f7f4ec; --t-hoja: #fff; }
+
+/* ---------- Elegante: ropa y diseño (marfil, serif, esquinas casi rectas, líneas finas) ---------- */
+.tema-elegante { --t-fondo: #faf7f2; --t-hoja: #fffdf9; --t-serif: Georgia, 'Times New Roman', serif; }
+.tema-elegante h1, .tema-elegante h2, .tema-elegante h3 { font-family: var(--t-serif); letter-spacing: .01em; }
+.tema-elegante .rounded-3xl { border-radius: 8px; }
+.tema-elegante .rounded-2xl { border-radius: 6px; }
+.tema-elegante .rounded-xl, .tema-elegante .rounded-lg { border-radius: 4px; }
+.tema-elegante .tarjeta-prod { box-shadow: none; border: 1px solid rgb(31 27 22 / .14); --tw-ring-shadow: 0 0 #0000; }
+.tema-elegante .tarjeta-prod:hover { box-shadow: 0 10px 26px -16px rgb(31 27 22 / .35); }
+.tema-elegante .bg-cibus, .tema-elegante .bg-marca { background: #1f1b16; letter-spacing: .06em; text-transform: uppercase; font-size: .8rem; }
+
+/* ---------- Cálido: tienda, panadería, miscelánea (crema, esquinas redondas, sombra tibia) ---------- */
+.tema-calido { --t-fondo: #fff4e0; --t-hoja: #fffaf1; }
+.tema-calido .rounded-3xl { border-radius: 30px; }
+.tema-calido .tarjeta-prod { box-shadow: 0 14px 30px -18px rgb(224 118 43 / .55); --tw-ring-color: rgb(224 118 43 / .18); }
+.tema-calido .tarjeta-prod:hover { box-shadow: 0 20px 36px -16px rgb(224 118 43 / .6); }
+.tema-calido h1, .tema-calido h2, .tema-calido h3 { font-weight: 800; }
+
+/* ---------- Taller: ferretería y repuestos (gris acero, esquinas rectas, títulos fuertes, franja ámbar) ---------- */
+.tema-taller { --t-fondo: #e9edf1; --t-hoja: #f5f7f9; }
+.tema-taller h1, .tema-taller h2, .tema-taller h3 { text-transform: uppercase; letter-spacing: .04em; font-weight: 800; }
+.tema-taller .rounded-3xl, .tema-taller .rounded-2xl { border-radius: 6px; }
+.tema-taller .rounded-xl, .tema-taller .rounded-lg { border-radius: 4px; }
+.tema-taller .tarjeta-prod { box-shadow: none; border: 2px solid rgb(28 39 51 / .12); border-bottom: 4px solid #f59e0b; --tw-ring-shadow: 0 0 #0000; }
+.tema-taller .tarjeta-prod:hover { border-color: rgb(245 158 11 / .7); box-shadow: 0 10px 24px -14px rgb(28 39 51 / .5); }
+.tema-taller .bg-cibus, .tema-taller .bg-marca { text-transform: uppercase; letter-spacing: .05em; font-weight: 800; }
+
+/* ---------- Natural: veterinaria y papelería (verde menta, suave, esquinas amables) ---------- */
+.tema-natural { --t-fondo: #eaf6ee; --t-hoja: #f7fcf8; }
+.tema-natural .rounded-3xl { border-radius: 26px; }
+.tema-natural .tarjeta-prod { box-shadow: 0 12px 28px -18px rgb(47 158 107 / .6); --tw-ring-color: rgb(47 158 107 / .2); }
+.tema-natural h1, .tema-natural h2, .tema-natural h3 { color: #12402b; }
+
+/* ---------- Artesanal: muebles y artesanías (tono kraft, serif, bordes de papel) ---------- */
+.tema-artesanal { --t-fondo: #f3e8d6; --t-hoja: #fbf4e8; --t-serif: Georgia, 'Times New Roman', serif; }
+.tema-artesanal h1, .tema-artesanal h2, .tema-artesanal h3 { font-family: var(--t-serif); color: #3d2a15; }
+.tema-artesanal .rounded-3xl { border-radius: 14px; }
+.tema-artesanal .rounded-2xl { border-radius: 10px; }
+.tema-artesanal .tarjeta-prod { box-shadow: 0 6px 0 -2px rgb(154 107 60 / .25), 0 14px 24px -16px rgb(61 42 21 / .45); border: 1px solid rgb(154 107 60 / .3); --tw-ring-shadow: 0 0 #0000; }

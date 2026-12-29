@@ -16,6 +16,7 @@ import PagoDigitalConfig from './PagoDigitalConfig'
 import HorarioAtencion from './HorarioAtencion'
 import { validarDomicilioKm } from '../lib/domicilioKm'
 import ClaveAutorizacion from './ClaveAutorizacion'
+import { TEMAS } from '../lib/temas'
 
 const CLAVE_BORRADOR = 'bd:negocio:cambios'      // lo editado y sin guardar sobrevive a recargar la página
 
@@ -27,6 +28,7 @@ const VACIO = {
   instagram: '', facebook: '', tiktok: '', whatsapp: '', horario: '', maps_url: '', razon_social: '', correo_datos: '',
   domicilio_costo: '', envio_gratis_desde: '', zona_domicilio: '', formas_pago_tienda: '',
   domicilio_costo_ropa: '', envio_gratis_desde_ropa: '',
+  tema: '',
   dom_modo: 'fijo', dom_base: '', dom_por_km: '', dom_max_km: '', dom_redondeo: '0', dom_origen: '', dom_km_incluidos: '0',
 }
 
@@ -54,6 +56,7 @@ export default function Negocio() {
   const [hayV42, setHayV42] = useState(false)     // ya se ejecutó migracion-v42.sql (kilómetros incluidos en la tarifa base)
   const [hayV37, setHayV37] = useState(false)     // ya se ejecutó migracion-v37.sql (domicilio por distancia)
   const [hayCierre, setHayCierre] = useState(false) // ya se ejecutó el SQL 64 (cierre de sesión por inactividad)
+  const [hayTema, setHayTema] = useState(false)     // ya se ejecutó el SQL 71 (tema visual de la tienda)
 
   useEffect(() => {
     supabase.from('negocio').select('*').eq('id', 1).maybeSingle().then(({ data, error }) => {
@@ -65,6 +68,7 @@ export default function Negocio() {
       setHayV37(Boolean(data) && 'dom_modo' in data)
       setHayV42(Boolean(data) && 'dom_km_incluidos' in data)
       setHayCierre(Boolean(data) && 'cierre_inactividad_min' in data)
+      setHayTema(Boolean(data) && data.tema !== undefined)
       const base = data ? { ...VACIO, ...Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v ?? VACIO[k] ?? ''])) } : VACIO
       guardado.current = JSON.stringify(base)
       const borr = leerBorrador(CLAVE_BORRADOR, DOCE_HORAS)
@@ -120,6 +124,7 @@ export default function Negocio() {
         domicilio_costo: pesos(f.domicilio_costo), envio_gratis_desde: pesos(f.envio_gratis_desde),
         zona_domicilio: limpio(f.zona_domicilio), formas_pago_tienda: limpio(f.formas_pago_tienda),
       } : {}),
+      ...(hayTema ? { tema: TEMAS.some(t => t.id === f.tema) ? f.tema : null } : {}),
       ...(hayCierre ? { cierre_inactividad_min: [0, 15, 30, 60, 120, 240, 480].includes(Number(f.cierre_inactividad_min)) ? Number(f.cierre_inactividad_min) : 60 } : {}),
       ...(hayV26 ? { domicilio_costo_ropa: pesos(f.domicilio_costo_ropa), envio_gratis_desde_ropa: pesos(f.envio_gratis_desde_ropa) } : {}),
       ...(hayV37 ? {
@@ -281,6 +286,25 @@ export default function Negocio() {
       </div>
 
       {dueno === true && <ClaveAutorizacion />}
+
+      {dueno === true && hayTema && (
+        <div className="bg-white rounded-2xl shadow-sm p-4 space-y-3">
+          <p className="text-base font-semibold break-words">Tema de tu tienda en línea</p>
+          <p className="text-sm text-slate-500">Así se ve tu catálogo para tus clientes. Si no escoges, usamos el que va con tu tipo de negocio.</p>
+          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Tema de la tienda">
+            {[{ id: '', nombre: 'Automático', para: 'El de tu tipo de negocio', fondo: '#f1f5f9', borde: '#94a3b8', texto: '#334155' }, ...TEMAS].map(t => {
+              const activo = (f.tema || '') === t.id
+              return (
+                <button key={t.id || 'auto'} role="radio" aria-checked={activo} onClick={() => { setF(p => ({ ...p, tema: t.id })); setAviso(null) }}
+                  className={`grid grid-rows-[3rem_1fr] gap-2 rounded-xl p-2 text-left ${activo ? 'ring-2 ring-marca bg-lima/10' : 'ring-1 ring-slate-200 bg-white'}`}>
+                  <span className="rounded-lg grid place-items-center text-sm font-bold" style={{ background: t.fondo, color: t.texto, boxShadow: `inset 0 -4px 0 ${t.borde}` }}>{t.nombre}</span>
+                  <span className="text-xs leading-snug text-slate-600 break-words">{t.para}</span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
 
       <div className="bg-white rounded-2xl shadow-sm p-4 space-y-3">
         <p className="text-xs font-medium text-slate-500">Logo (opcional)</p>

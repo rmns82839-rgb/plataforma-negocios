@@ -5,13 +5,13 @@ import InstalarApp from './InstalarApp'
 import LogoTienda from './LogoTienda'
 import { useNegocioPublico } from '../lib/useNegocioPublico'
 import { textoEstado } from '../../lib/horario'
-import { TEMA_NEO } from '../lib/catalogoOpciones'
+import { useTema } from '../lib/temas'
 
 // Portada automática: mosaico de fotos de los productos de la tienda, muy desenfocado y oscurecido (fondo de ambiente, estilo premium).
 export default function CabeceraPublica({ subtitulo, tema = 'ropa', fotos = [] }) {
   const fondo = tema === 'tienda' && fotos.length >= 4 ? fotos.slice(0, 8) : []
   const tienda = tema === 'tienda'
-  const neo = TEMA_NEO && fondo.length > 0
+  const neo = useTema().neo && fondo.length > 0
   const n = useNegocioPublico()
   const estado = textoEstado(n?.estado_horario)
   return (
