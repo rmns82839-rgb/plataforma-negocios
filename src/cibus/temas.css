@@ -39,11 +39,10 @@
 .tema-natural { --t-fondo: #eaf6ee; --t-hoja: #f7fcf8; }
 .tema-natural .rounded-3xl { border-radius: 26px; }
 .tema-natural .tarjeta-prod { box-shadow: 0 12px 28px -18px rgb(47 158 107 / .6); --tw-ring-color: rgb(47 158 107 / .2); }
-.tema-natural h1, .tema-natural h2, .tema-natural h3 { color: #12402b; }
 
 /* ---------- Artesanal: muebles y artesanías (tono kraft, serif, bordes de papel) ---------- */
 .tema-artesanal { --t-fondo: #f3e8d6; --t-hoja: #fbf4e8; --t-serif: Georgia, 'Times New Roman', serif; }
-.tema-artesanal h1, .tema-artesanal h2, .tema-artesanal h3 { font-family: var(--t-serif); color: #3d2a15; }
+.tema-artesanal h1, .tema-artesanal h2, .tema-artesanal h3 { font-family: var(--t-serif); }
 .tema-artesanal .rounded-3xl { border-radius: 14px; }
 .tema-artesanal .rounded-2xl { border-radius: 10px; }
 .tema-artesanal .tarjeta-prod { box-shadow: 0 6px 0 -2px rgb(154 107 60 / .25), 0 14px 24px -16px rgb(61 42 21 / .45); border: 1px solid rgb(154 107 60 / .3); --tw-ring-shadow: 0 0 #0000; }
