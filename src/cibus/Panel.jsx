@@ -42,6 +42,8 @@ import MusicaAdmin from './components/MusicaAdmin'
 import ResumenSemana from './components/ResumenSemana'
 import PasosTienda from './components/PasosTienda'
 import SonidosAvisos from './components/SonidosAvisos'
+import ModoOscuroPanel from './components/ModoOscuroPanel'
+import { usePanelOscuro } from './lib/panelOscuro'
 import { limpiarVideosVencidos } from './lib/videoAnuncios'
 import FormasPago from './components/FormasPago'
 import GuiaDinero from './components/GuiaDinero'
@@ -62,6 +64,7 @@ import InstalarApp from './components/InstalarApp'
 import Icono from './components/Iconos'
 import Marca from './components/Marca'
 import DialogoConfirmar from './components/DialogoConfirmar'
+import './neo.css'
 import PedirDueno from './components/PedirDueno'
 import EstadoConexion from './components/EstadoConexion'
 import { useEsGrande } from './lib/useEsGrande'
@@ -116,6 +119,7 @@ const MENU_DIA = { id: 'menudia', texto: 'Menú del día', nota: '30 almuerzos p
 const AVISOS_ITEM = { id: 'avisos', texto: 'Avisos a la app', nota: 'Notificaciones a los clientes', icono: 'campana' }
 const MUSICA_ITEM = { id: 'musica', texto: 'Música de fondo', nota: 'Canción suave en el catálogo', icono: 'campana' }
 const RESUMEN_ITEM = { id: 'resumen', texto: 'Resumen de la semana', nota: 'Visitas, pedidos y lo más vendido', icono: 'reportes' }
+const OSCURO_ITEM = { id: 'oscuro', texto: 'Modo oscuro del panel', nota: 'Caja y Fiados, solo en este celular', icono: 'etiqueta' }
 const SONIDOS_ITEM = { id: 'sonidos', texto: 'Sonidos de avisos', nota: 'Elegir cómo suena un pedido nuevo', icono: 'campana' }
 const PRACTICA = { id: 'practica', texto: 'Modo práctica', nota: 'Enseñar sin guardar nada', icono: 'etiqueta' }
 const TABLERO = { id: 'tablero', texto: 'Tablero', nota: 'Indicadores del negocio', icono: 'reportes' }
@@ -194,7 +198,7 @@ function Menu({ onIr, dueno, soporte = false, nuevos = 0, opiniones = 0 }) {
         </button>
       ))}
     </div>
-    {[PEDIDOS_TIENDA, ...(dueno === true ? [RESUMEN_ITEM, CLIENTES, COMENTARIOS, MENU_DIA, AVISOS_ITEM, MUSICA_ITEM, RESPALDO] : []), SONIDOS_ITEM, ...(dueno === true || soporte ? [PRACTICA] : [])].filter(m => ok(m.id)).map(m => (
+    {[PEDIDOS_TIENDA, ...(dueno === true ? [RESUMEN_ITEM, CLIENTES, COMENTARIOS, MENU_DIA, AVISOS_ITEM, MUSICA_ITEM, RESPALDO] : []), SONIDOS_ITEM, OSCURO_ITEM, ...(dueno === true || soporte ? [PRACTICA] : [])].filter(m => m.id === 'oscuro' || ok(m.id)).map(m => (
       <button key={m.id} onClick={() => onIr(m.id)}
         className="w-full bg-white rounded-2xl shadow-sm p-4 grid grid-cols-[2.75rem_1fr_auto] gap-3 items-center text-left active:bg-slate-50">
         <span className="h-11 w-11 rounded-xl bg-lima/20 text-marca grid place-items-center"><Icono nombre={m.icono} /></span>
@@ -251,6 +255,7 @@ function BarraLateral({ activa, sub, dueno, soporte = false, onIr, onSub, onSali
         {dueno === true && ok('musica') && <Item on={activa === 'mas' && sub === 'musica'} icono={MUSICA_ITEM.icono} texto={MUSICA_ITEM.texto} onClick={() => onSub('musica')} />}
         {dueno === true && ok('resumen') && <Item on={activa === 'mas' && sub === 'resumen'} icono={RESUMEN_ITEM.icono} texto={RESUMEN_ITEM.texto} onClick={() => onSub('resumen')} />}
         {ok('sonidos') && <Item on={activa === 'mas' && sub === 'sonidos'} icono={SONIDOS_ITEM.icono} texto={SONIDOS_ITEM.texto} onClick={() => onSub('sonidos')} />}
+        <Item on={activa === 'mas' && sub === 'oscuro'} icono={OSCURO_ITEM.icono} texto={OSCURO_ITEM.texto} onClick={() => onSub('oscuro')} />
         {dueno === true && ok('respaldo') && <Item on={activa === 'mas' && sub === 'respaldo'} icono={RESPALDO.icono} texto={RESPALDO.texto} onClick={() => onSub('respaldo')} />}
         {(dueno === true || soporte) && ok('practica') && <Item on={activa === 'mas' && sub === 'practica'} icono={PRACTICA.icono} texto={PRACTICA.texto} onClick={() => onSub('practica')} />}
       </nav>
@@ -284,6 +289,9 @@ function Contenido() {
   const [activa, setActiva] = usePersistido('panel:activa', 'caja', true, TREINTA_MIN)   // si se recarga, vuelve a la misma pantalla
   const [sub, setSub] = usePersistido('panel:sub', null, true, TREINTA_MIN)       // página abierta dentro de "Más"
   const nuevos = usePedidosNuevos(true, dueno === true)
+  const oscuroElegido = usePanelOscuro()
+  const oscuro = oscuroElegido && !sub && (activa === 'caja' || activa === 'fiados')       // solo Caja y Fiados
+  useEffect(() => { document.body.classList.toggle('panel-oscuro-body', oscuro); return () => document.body.classList.remove('panel-oscuro-body') }, [oscuro])
   useEffect(() => { if (dueno === true && !soporte) limpiarVideosVencidos() }, [dueno, soporte])   // borra del almacenamiento los videos de anuncios ya terminados
   const aviso = useAvisoSoporte(dueno === true && !soporte)
   // Registro de acceso y presencia (quién está conectado). Si falta la migración v28 simplemente no hace nada.
@@ -312,7 +320,7 @@ function Contenido() {
   const efectiva = activa === 'mas' ? sub : activa
   const viejo = !NUEVAS[efectiva] && LEGADO[efectiva] ? efectiva : null     // pantalla que todavía es la de antes de la plataforma
   const pantallaActual = sub
-    ? ([TABLERO, EN_VIVO, RESPALDO, CLIENTES, PEDIDOS_TIENDA, PRACTICA, ...MAS].find(m => m.id === sub)?.texto ?? 'Más')
+    ? ([TABLERO, EN_VIVO, RESPALDO, CLIENTES, PEDIDOS_TIENDA, PRACTICA, OSCURO_ITEM, ...MAS].find(m => m.id === sub)?.texto ?? 'Más')
     : (BARRA.find(b => b.id === activa)?.texto ?? 'Caja')
   useEffect(() => { cambiarPantallaPresencia(pantallaActual) }, [pantallaActual])
   const irA = (id) => { setActiva(id); setSub(null); window.scrollTo(0, 0) }
@@ -354,7 +362,7 @@ function Contenido() {
         </div>
       </header>
 
-      <main className={`max-w-md ${ancho} mx-auto px-4 lg:px-8 pt-[calc(4.5rem+env(safe-area-inset-top))] pb-6 space-y-4 min-h-[calc(100vh-12rem)] transition-[max-width] duration-300`}>
+      <main className={`${oscuro ? 'panel-oscuro' : ''} max-w-md ${ancho} mx-auto px-4 lg:px-8 pt-[calc(4.5rem+env(safe-area-inset-top))] pb-6 space-y-4 min-h-[calc(100vh-12rem)] transition-[max-width] duration-300`}>
         <EstadoConexion />
         {aviso.ultimo && dueno === true && !soporte && (
           <div className="rounded-2xl bg-amber-50 ring-1 ring-amber-300 px-4 py-3 grid grid-cols-[1fr_auto] gap-3 items-center">
@@ -456,6 +464,7 @@ function Contenido() {
         {activa === 'mas' && sub === 'resumen'  && dueno === true && <div className="lg:max-w-2xl lg:mx-auto"><ResumenSemana /></div>}
         {activa === 'mas' && sub === 'avisos' && dueno === true && <AvisosClientes />}
         {activa === 'mas' && sub === 'sonidos' && <SonidosAvisos />}
+        {activa === 'mas' && sub === 'oscuro' && <ModoOscuroPanel />}
         {activa === 'mas' && sub === 'ventas'   && <FiltroFechas>{(r) => <VentasLista rango={r} />}</FiltroFechas>}
         {activa === 'mas' && sub === 'pagos'    && <FiltroFechas inicial="mes">{(r) => <Pagos rango={r} />}</FiltroFechas>}
         {activa === 'mas' && sub === 'gastos'   && <FiltroFechas inicial="mes">{(r) => <Gastos rango={r} />}</FiltroFechas>}
