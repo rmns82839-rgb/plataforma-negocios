@@ -36,15 +36,15 @@ export default function PasosTienda({ onIrA, onIrSub, onFotos }) {
       const [n, p, v] = await Promise.all([
         supabase.from('negocio').select('*').maybeSingle(),
         supabase.from('productos').select('id, precio_venta, imagenes, imagen_url, publicado').eq('activo', true).range(0, 2999),
-        supabase.from('ventas').select('id').limit(1),
+        supabase.from('ventas').select('id').limit(30),
       ])
-      setDatos({ negocio: n.data, productos: p.data ?? [], hayVentas: (v.data?.length ?? 0) > 0 })
+      setDatos({ negocio: n.data, productos: p.data ?? [], hayVentas: (v.data?.length ?? 0) > 0, establecida: (v.data?.length ?? 0) >= 30 })
     } catch { setDatos(undefined) }
   }, [])
   useEffect(() => { if (!oculto) leer() }, [oculto, leer])
 
   const pasos = useMemo(() => datos ? calcularPasos({ ...datos, compartida }) : null, [datos, compartida])
-  if (oculto || !pasos) return null
+  if (oculto || !pasos || datos?.establecida) return null      // una tienda con 30 o más ventas ya funciona: no necesita la lista de arranque
   const pct = porcentaje(pasos)
   if (pct >= 100) return null
   const siguiente = pasos.find(p => !p.hecho)
