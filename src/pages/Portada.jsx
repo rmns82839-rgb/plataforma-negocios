@@ -122,6 +122,21 @@ export default function Portada() {
         </div>
       </section>
 
+      {/* Video de presentación */}
+      <section id="video" className="bg-negro px-4 pb-14 text-white">
+        <div className="mx-auto w-full max-w-5xl text-center">
+          <h2 className="portada-h2 font-bold leading-tight">Mira cómo funciona <span className="text-champagne">Matriz</span></h2>
+          <p className="mx-auto mt-2 max-w-xl text-lg leading-snug text-white/75">Tu tienda en línea, tu caja y tus fiados, en un video de menos de un minuto.</p>
+          <video controls playsInline preload="none" poster="/video/matriz-presentacion.jpg" aria-label="Video de presentación de Matriz"
+            className="mx-auto mt-6 block w-full max-w-[320px] rounded-3xl border-2 border-champagne/40 bg-black shadow-xl" style={{ aspectRatio: '9 / 16' }}>
+            <source src="/video/matriz-presentacion.mp4" type="video/mp4" />
+          </video>
+          <div className="mx-auto mt-6 max-w-xs">
+            <Boton onClick={() => ir('/registro')}>Empezar gratis</Boton>
+          </div>
+        </div>
+      </section>
+
       {/* Tipos de negocio */}
       <Seccion titulo="Hecho para tu tipo de negocio" sub="Cada negocio arranca con lo que necesita: tiendas, celulares, ferretería, papelería, panadería, muebles, artesanías, diseño e imprenta, ropa y más.">
         <div style={cols(3, 132, 12)}>
